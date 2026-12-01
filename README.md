@@ -112,8 +112,6 @@ Running CPU encoding alongside GPU synthesis surfaced two sneaky contention trap
 
 ## Hardware Benchmarks
 
-Measured end-to-end on full novels (boot, continuous-batch synthesis at `B=64`, book-wide EBU R128 mastering, and chaptered M4B encode):
-
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg" />
@@ -122,7 +120,7 @@ Measured end-to-end on full novels (boot, continuous-batch synthesis at `B=64`, 
   </picture>
 </p>
 
-<sub>*H100 figure reflects Zyphra’s published peak raw synthesis throughput with [SGLang-Omni](https://github.com/sgl-project/sglang-omni) before mastering or M4B encoding. At **~2.7–2.9 GiB peak VRAM (`B=64`)**, `zonos3-audiobook` fits comfortably on any **8 GB+ consumer RTX GPU** (RTX 3060 / 4060 and up); on fast GPUs like an RTX 4090, CPU core count for parallel AAC encoding (~8–12 vCPU) keeps post-synthesis wait under 10 s.</sub>
+<sub>*H100 figure reflects Zyphra’s published peak raw synthesis throughput with [SGLang-Omni](https://github.com/sgl-project/sglang-omni) before mastering or M4B encoding.</sub>
 
 ## Quickstart
 
