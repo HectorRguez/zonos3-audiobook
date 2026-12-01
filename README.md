@@ -2,23 +2,13 @@
 
 High-throughput **EPUB → chaptered M4B** audiobook engine built on [Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini) ([Hugging Face weights](https://huggingface.co/Zyphra/ZONOS3-Mini), Apache 2.0).
 
-| Metric | Measured on 1× NVIDIA L4 (72 W, 8 vCPU) |
-| :--- | :--- |
-| **End-to-end speed** | **~164× real-time** (6.1h novel → finished M4B in **2.2 min**; ~3.5–4 min for a 10h book) |
-| **Synthesis speed** | **167×–182× real-time** (24× faster than upstream `servers/ggml` at 6.7× E2E) |
-| **Peak GPU memory** | **~2.7 GiB VRAM** at `B=64` — runs comfortably on **8 GB consumer RTX GPUs** (RTX 3060 / 4060 and up) |
-| **Container footprint** | **~1.46 GB** compressed · **zero PyTorch runtime** (standalone C++/CUDA + FFmpeg) |
-| **Cloud GPU cost** | **~$0.03–$0.05 per 10-hour audiobook** on [RunPod](https://www.runpod.io/pricing) or [Modal](https://modal.com/pricing) L4 (1.8×–2.6× cheaper per book than an H100) |
-
 <p align="center">
-  <a href="https://audioepub.com/en/">
-    <img src="assets/audioepub-preview.png" alt="AudioEPUB — EPUB to M4B audiobook" width="760" />
-  </a>
-  <br />
-  <sub>Powers <a href="https://audioepub.com/en/">audioepub.com</a> — free public-domain M4B samples available to listen to and download on the site.</sub>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/hero-metrics-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/hero-metrics-light.svg" />
+    <img alt="Key metrics on 1x NVIDIA L4: ~164x RT end-to-end (182x synth), ~2.7 GiB peak VRAM (fits 8 GB RTX), ~1.46 GB zero-PyTorch image, ~$0.03-$0.05 per 10h book" src="assets/charts/hero-metrics-light.svg" width="720" />
+  </picture>
 </p>
-
----
 
 ## From 7× to 164× Real-Time: End-to-End ZONOS3-Mini on a Single L4
 
@@ -58,9 +48,9 @@ We gave ZAC four dedicated [CUDA streams](https://docs.nvidia.com/cuda/cuda-c-pr
 
 ### 3. GPU Radix Top-K sampling
 
-At every decode step, the model scores every possible audio token across all 64 active slots and picks the next token from the top candidates ([top-k / nucleus sampling](https://arxiv.org/abs/1904.09751)). Once ZAC stopped stalling, copying all of those raw scores off the GPU every step so the CPU could find the winners with `std::nth_element` quietly grew into over a third of total synthesis time.
+At every decode step, the model scores every possible audio token across all 64 active slots. Always picking the single highest-scoring token sounds flat and easily gets stuck in loops, so the decoder instead filters down to a shortlist of the highest-scoring tokens, penalizes recent repeats, and draws one at random ([top-k / nucleus sampling](https://arxiv.org/abs/1904.09751)). Upstream’s GGML server copies the entire score table off the GPU and runs `std::nth_element` on the CPU—negligible at batch size 1, but at 64 slots once ZAC stopped stalling, that per-step copy and CPU filter quietly grew into over a third of total synthesis time.
 
-We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sort) kernel. Instead of sorting the entire vocabulary, GPU threads filter scores a few bits at a time in parallel until only the top candidates remain—with enough headroom to keep repetition penalties mathematically exact—then copy only those tiny winner lists back to the CPU. Sampling ran **4.6× faster**, pushing synthesis to **152.0×–167.5× RT** on our test book—and up to **182× RT** on full novels.
+We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sort) kernel. Instead of shipping every token score to the host, GPU threads narrow each slot’s vocabulary a few bits at a time in parallel until only a small candidate shortlist remains—sized with enough headroom above the repetition window to keep penalties mathematically identical—then copy just that shortlist to the CPU for the final random draw. Sampling ran **4.6× faster**, pushing synthesis to **152.0×–167.5× RT** on our test book—and up to **182× RT** on full novels.
 
 <p align="center">
   <picture>
@@ -132,16 +122,7 @@ An H100 SXM5 has 11× the memory bandwidth (3,350 vs. 300 GB/s), draws ~10× the
   </picture>
 </p>
 
-| Platform | Setup | GPU Rate | Throughput | 10h Book Time | Cost / 10h Book | Audio-Hrs / $1 |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| **[RunPod Pod](https://www.runpod.io/pricing)** *(Secure)* | **L4 + `zonos3-audiobook`** | **~$0.49/hr** | **~164× E2E** | **~3.7 min** | **~$0.030** | **~335 hrs/$** |
-| [RunPod Pod](https://www.runpod.io/pricing) *(Secure)* | H100 SXM5 + `SGLang-Omni` | ~$3.49/hr | 457× synth* | ~1.3 min* | ~$0.076* | ~131 hrs/$ |
-| **[RunPod Serverless](https://www.runpod.io/pricing)** *(Flex)* | **L4 + `zonos3-audiobook`** | **~$0.75/hr** | **~164× E2E** | **~3.7 min** | **~$0.046** | **~219 hrs/$** |
-| [RunPod Serverless](https://www.runpod.io/pricing) *(Flex)* | H100 + `SGLang-Omni` | ~$5.39/hr | 457× synth* | ~1.3 min* | ~$0.118* | ~85 hrs/$ |
-| **[Modal Serverless](https://modal.com/pricing)** | **L4 + `zonos3-audiobook`** | **~$0.80/hr** | **~164× E2E** | **~3.7 min** | **~$0.049** | **~205 hrs/$** |
-| [Modal Serverless](https://modal.com/pricing) | H100 SXM5 + `SGLang-Omni` | ~$3.95/hr | 457× synth* | ~1.3 min* | ~$0.086* | ~116 hrs/$ |
-
-<sub>*H100 figures reflect Zyphra’s published peak raw synthesis throughput (457× RT) before mastering, AAC encoding, or container cold starts; GPU-only compute rates (CPU/RAM/storage meters vary by provider). Because `zonos3-audiobook` has no PyTorch runtime and ships as a ~1.46 GB image, serverless cold starts are also much smaller and faster to pull.</sub>
+<sub>H100 figures use Zyphra’s official peak raw synthesis throughput (457× RT) before mastering, AAC encoding, or container cold starts; GPU-only compute rates from [RunPod](https://www.runpod.io/pricing) and [Modal](https://modal.com/pricing). Because `zonos3-audiobook` has no PyTorch runtime and ships as a ~1.46 GB image, serverless cold starts are also much smaller and faster to pull.</sub>
 
 ### Running locally on consumer RTX GPUs
 
@@ -150,6 +131,18 @@ Everything above was measured on a power-limited datacenter **NVIDIA L4** (72 W,
 - **RTX 3060 (360 GB/s) / RTX 4060 (272 GB/s):** Same ballpark as the L4, running `B=64` easily inside 8–12 GB VRAM.
 - **RTX 3070 / 4070 (448–504 GB/s):** 1.5–1.7× the L4’s memory bandwidth with 3× the power budget.
 - **RTX 3090 / 4080 / 4090 (717–1,008 GB/s):** Same Ada `sm_89` silicon family on RTX 40xx with **2.4–3.4× the memory bandwidth** and 4–6× the TDP—expect synthesis to run well past the L4’s 182× RT, at which point your **CPU core count** (for parallel AAC encoding) becomes the end-to-end ceiling.
+
+---
+
+### Live demo & samples
+
+Built to power [audioepub.com](https://audioepub.com/en/) — if you want to hear full-length M4B output generated by this engine first (four public-domain classics are free to listen to and download) or don’t have a CUDA GPU handy, you can try it on the site:
+
+<p align="center">
+  <a href="https://audioepub.com/en/">
+    <img src="assets/audioepub-preview.png" alt="AudioEPUB — EPUB to M4B audiobook" width="760" />
+  </a>
+</p>
 
 ---
 
