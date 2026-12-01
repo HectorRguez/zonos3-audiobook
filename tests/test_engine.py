@@ -83,8 +83,8 @@ def test_rechunk_sentence_pauses_headings_abbreviations_dialogue_and_scene_break
         {'text': 'Sí. Claro. Todo estaba en completo silencio cuando abrieron la puerta.', 'chapter': 0, 'pause_ms': 1200},
     ]
     chunks = zw.rechunk_passages(raw, language='es')
-    # Heading kept whole with generous heading pause
-    assert chunks[0]['text'] == 'Capítulo I. El manuscrito de la torre.'
+    # Heading kept whole with Roman numeral expanded and generous heading pause
+    assert chunks[0]['text'] == 'Capítulo uno. El manuscrito de la torre.'
     assert chunks[0]['pause_ms'] == zw.HEADING_PAUSE_MS
     # Dr. and J. K. never split; '? le preguntó' lowercase tag stays attached to question
     assert chunks[1]['text'] == 'El Dr. García y J. K. Rowling caminaron hasta el observatorio antiguo.'
@@ -281,6 +281,44 @@ def test_rechunk_passages_merges_short_paragraphs_within_chapter_only():
     assert chunks[2]['chapter'] == 1
     assert chunks[3]['text'] == 'Texto del segundo capítulo.'
     assert chunks[3]['chapter'] == 1
+
+
+def test_rechunk_internal_section_headings_get_pre_and_post_pauses_and_never_merge():
+    raw = [
+        {'text': 'EL MONTE DE LAS ÁNIMAS', 'chapter': 0, 'pause_ms': 650, 'is_heading': True},
+        {'text': 'Sea de ello lo que quiera, ahí va, como el caballo de copas.', 'chapter': 0, 'pause_ms': 650},
+        {'text': 'I', 'chapter': 0, 'pause_ms': 650},
+        {'text': 'Atad los perros.', 'chapter': 0, 'pause_ms': 650},
+        {'text': 'II', 'chapter': 0, 'pause_ms': 650},
+        {'text': 'Los servidores acababan de levantar los manteles.', 'chapter': 0, 'pause_ms': 1200},
+        {'text': 'LA AJORCA DE ORO', 'chapter': 1, 'pause_ms': 650, 'is_heading': True},
+        {'text': 'I', 'chapter': 1, 'pause_ms': 650},
+        {'text': 'Ella era hermosa.', 'chapter': 1, 'pause_ms': 1200},
+    ]
+    chunks = zw.rechunk_passages(raw, language='es', merge_min_chars=150)
+    assert [c['text'] for c in chunks] == [
+        'El monte de las ánimas.',
+        'Sea de ello lo que quiera, ahí va, como el caballo de copas.',
+        'Uno.',
+        'Atad los perros.',
+        'Dos.',
+        'Los servidores acababan de levantar los manteles.',
+        'La ajorca de oro.',
+        'Uno.',
+        'Ella era hermosa.',
+    ]
+    # Opening title gets heading pause
+    assert chunks[0]['pause_ms'] == zw.HEADING_PAUSE_MS
+    # Prose right before internal section headings gets pre-heading pause
+    assert chunks[1]['pause_ms'] == zw.PRE_HEADING_PAUSE_MS
+    assert chunks[2]['pause_ms'] == zw.HEADING_PAUSE_MS
+    assert chunks[3]['pause_ms'] == zw.PRE_HEADING_PAUSE_MS
+    assert chunks[4]['pause_ms'] == zw.HEADING_PAUSE_MS
+    # Chapter end gets full chapter pause
+    assert chunks[5]['pause_ms'] == zw.CHAPTER_PAUSE_MS
+    # Consecutive headings (title + section I) do not inflate the first heading pause
+    assert chunks[6]['pause_ms'] == zw.HEADING_PAUSE_MS
+    assert chunks[7]['pause_ms'] == zw.HEADING_PAUSE_MS
 
 
 def test_synthesize_book_with_batch_engine_and_async_checkpoint(tmp_path):

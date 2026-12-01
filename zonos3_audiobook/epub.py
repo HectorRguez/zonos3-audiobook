@@ -10,7 +10,7 @@ from defusedxml import ElementTree as XML
 from defusedxml.common import DefusedXmlException
 from xml.etree.ElementTree import ParseError
 
-PLAN_VERSION = 2
+PLAN_VERSION = 3
 MAX_CHARS = 1800
 MAX_COVER_BYTES = 5 * 1024 * 1024
 COVER_TYPES = {'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/png': '.png', 'image/webp': '.webp'}
@@ -39,6 +39,111 @@ _SPACED_ELLIPSIS_RE = re.compile(r'(?<!\.)\.(?:\s+\.){2,}(?!\.)')
 _MULTI_DOT_RE = re.compile(r'\.{4,}')
 _SPACE_BEFORE_PUNCT_RE = re.compile(r'(?<=\w)\s+([,.;:!?…])')
 _SPACE_AFTER_OPEN_ES_RE = re.compile(r'([¿¡])\s+(?=\S)')
+
+_ROMAN_RE = re.compile(r'^M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$')
+_ROMAN_VALUES = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}
+_BARE_ROMAN_EXCLUDED = {'L', 'C', 'D', 'M'}
+_ORNAMENT_PAIR_RE = re.compile(r'^([\u2014\u2015\u2013\-·•*~]+)\s*([^\u2014\u2015\u2013]+?)\s*\1$')
+_SECTION_SIGN_RE = re.compile(r'^§+\s*(?=[IVXLCDM\d])')
+
+_ES_UNITS = (
+    '', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve',
+    'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete',
+    'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés',
+    'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve',
+)
+_ES_TENS = {
+    3: 'treinta', 4: 'cuarenta', 5: 'cincuenta',
+    6: 'sesenta', 7: 'setenta', 8: 'ochenta', 9: 'noventa',
+}
+_ES_HUNDREDS = {
+    2: 'doscientos', 3: 'trescientos', 4: 'cuatrocientos', 5: 'quinientos',
+    6: 'seiscientos', 7: 'setecientos', 8: 'ochocientos', 9: 'novecientos',
+}
+_ES_ORDINAL_M = {
+    1: 'primero', 2: 'segundo', 3: 'tercero', 4: 'cuarto', 5: 'quinto',
+    6: 'sexto', 7: 'séptimo', 8: 'octavo', 9: 'noveno', 10: 'décimo',
+}
+_ES_ORDINAL_F = {
+    1: 'primera', 2: 'segunda', 3: 'tercera', 4: 'cuarta', 5: 'quinta',
+    6: 'sexta', 7: 'séptima', 8: 'octava', 9: 'novena', 10: 'décima',
+}
+_ES_ORDINAL_APOC = {1: 'primer', 3: 'tercer'}
+
+_EN_ONES = (
+    '', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+    'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
+    'seventeen', 'eighteen', 'nineteen',
+)
+_EN_TENS = {
+    2: 'twenty', 3: 'thirty', 4: 'forty', 5: 'fifty',
+    6: 'sixty', 7: 'seventy', 8: 'eighty', 9: 'ninety',
+}
+
+_ES_STRUCT_KW = (
+    r'Cap(?:ítulo|\.)|Parte|Libro|Sección|Escena|Acto|Tomo|Vol(?:umen|\.)|'
+    r'N(?:úmero|úm\.|\.º|º)|Canto|Jornada|Tratado|Cuadro|Carta|Epístola|'
+    r'Leyenda|Rima|Episodio|Lección|Estampa|Cuaderno|Apéndice|Anexo'
+)
+_EN_STRUCT_KW = (
+    r'Ch(?:apter|\.)|Part|Book|Section|Act|Scene|Vol(?:ume|\.)|'
+    r'Canto|Letter|Episode|Lesson|Stave|Appendix'
+)
+_ES_ORDINAL_WORD = (
+    r'primer(?:o|a)?|segund[oa]|tercer(?:o|a)?|cuart[oa]|quint[oa]|'
+    r'sext[oa]|séptim[oa]|octav[oa]|noven[oa]|décim[oa]|últim[oa]|únic[oa]|'
+    r'uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez'
+)
+_EN_NUMBER_WORD = (
+    r'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|'
+    r'thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|'
+    r'first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last'
+)
+
+_BARE_ROMAN_HEADING_RE = re.compile(r'^([IVXLCDM]+)\.?$')
+_BARE_ARABIC_HEADING_RE = re.compile(r'^(\d{1,3})\.?$')
+_ES_NUMBERED_HEADING_RE = re.compile(
+    rf'^(?i:{_ES_STRUCT_KW})\s+'
+    rf'(?:[IVXLCDM]+|\d{{1,3}}(?:\.?(?i:er|[ºª°]))?|(?i:{_ES_ORDINAL_WORD}))'
+    rf'(?:$|\s*[.:,\u2014\u2015\u2013\-](?:\s+.*)?$)',
+)
+_ES_PREPOSED_ORDINAL_HEADING_RE = re.compile(
+    rf'^(?i:{_ES_ORDINAL_WORD}|[1-9]\.?(?:er|[ºª°])|10\.?[ºª°])\s+'
+    r'(?i:capítulo|parte|libro|acto|escena|tomo|volumen|canto|jornada|tratado|cuadro|leyenda|episodio|lección)'
+    r'(?:$|\s*[.:,\u2014\u2015\u2013\-](?:\s+.*)?$)',
+)
+_EN_NUMBERED_HEADING_RE = re.compile(
+    rf'^(?i:{_EN_STRUCT_KW})\s+'
+    rf'(?:[IVXLCDM]+|\d{{1,3}}|(?i:{_EN_NUMBER_WORD}))'
+    rf'(?:$|\s*[.:,\u2014\u2015\u2013\-](?:\s+.*)?$)',
+)
+_STANDALONE_LABEL_RE = re.compile(
+    r'^(?:prólogo|epílogo|prefacio|introducción|conclusión|apéndice|anexo|dedicatoria|'
+    r'preámbulo|preludio|interludio|pos[t]?facio|nota\s+del\s+(?:autor|editor)|nota\s+de\s+la\s+autora|'
+    r'nota\s+preliminar|advertencia|'
+    r'prologue|epilogue|preface|introduction|conclusion|appendix|foreword|afterword|dedication|'
+    r"prelude|interlude|author['’]s\s+note|editor['’]s\s+note)"
+    r'(?:\s*\([^)]{1,40}\))?'
+    r'(?:$|[.:?!]$|\s*[:\u2014\u2015\u2013\-]\s+\S.*$)',
+    re.IGNORECASE,
+)
+
+_ES_KW_ROMAN_RE = re.compile(
+    rf'^((?i:{_ES_STRUCT_KW}))(\s+)([IVXLCDM]+)(?=$|\s*[.:,\u2014\u2015\u2013\-])',
+)
+_EN_KW_ROMAN_RE = re.compile(
+    rf'^((?i:{_EN_STRUCT_KW}))(\s+)([IVXLCDM]+)(?=$|\s*[.:,\u2014\u2015\u2013\-])',
+)
+_LEADING_ROMAN_TITLE_RE = re.compile(
+    r'^([IVXLCDM]+)(\s*(?:\.|[:\u2014\u2015\u2013\-])\s+)(\S.*)$'
+)
+_ES_ORDINAL_ABBREV_RE = re.compile(r'\b(\d{1,3})\.?(er|[ºª°])(?=\b|\s|$|[.:,\u2014\u2015\u2013\-])', re.IGNORECASE)
+_ES_HEADING_DASH_SEP_RE = re.compile(
+    rf'^((?i:{_ES_STRUCT_KW})\s+[\wáéíóúüñÁÉÍÓÚÜÑ]+(?:\s+(?:y\s+)?[\wáéíóúüñÁÉÍÓÚÜÑ]+){{0,3}})\s+[\u2014\u2015\u2013\-]\s+(?=\S)',
+)
+_EN_HEADING_DASH_SEP_RE = re.compile(
+    rf'^((?i:{_EN_STRUCT_KW})\s+[\w\-]+(?:\s+[\w\-]+){{0,2}})\s+[\u2014\u2015\u2013\-]\s+(?=\S)',
+)
 
 
 def normalize(text):
@@ -112,12 +217,243 @@ def normalize_tts_typography(text: str) -> str:
     return normalize(s)
 
 
+def _parse_roman(token: str) -> int | None:
+    """Parse a strict uppercase canonical Roman numeral (1..3999), else None."""
+    if not token or not token.isupper() or not _ROMAN_RE.fullmatch(token):
+        return None
+    total = 0
+    prev = 0
+    for ch in reversed(token):
+        val = _ROMAN_VALUES[ch]
+        total = total - val if val < prev else total + val
+        prev = val
+    return total if 1 <= total <= 3999 else None
+
+
+def _spanish_cardinal(n: int) -> str:
+    """Spell out a Spanish cardinal number (1..999) for unambiguous TTS pronunciation."""
+    if n < 1 or n > 999:
+        return str(n)
+    if n < 30:
+        return _ES_UNITS[n]
+    if n < 100:
+        t, rem = divmod(n, 10)
+        return _ES_TENS[t] if rem == 0 else f'{_ES_TENS[t]} y {_ES_UNITS[rem]}'
+    if n == 100:
+        return 'cien'
+    if n < 200:
+        return f'ciento {_spanish_cardinal(n - 100)}'
+    h, rem = divmod(n, 100)
+    return _ES_HUNDREDS[h] if rem == 0 else f'{_ES_HUNDREDS[h]} {_spanish_cardinal(rem)}'
+
+
+def _english_cardinal(n: int) -> str:
+    """Spell out an English cardinal number (1..999) for unambiguous TTS pronunciation."""
+    if n < 1 or n > 999:
+        return str(n)
+    if n < 20:
+        return _EN_ONES[n]
+    if n < 100:
+        t, rem = divmod(n, 10)
+        return _EN_TENS[t] if rem == 0 else f'{_EN_TENS[t]}-{_EN_ONES[rem]}'
+    h, rem = divmod(n, 100)
+    return f'{_EN_ONES[h]} hundred' if rem == 0 else f'{_EN_ONES[h]} hundred {_english_cardinal(rem)}'
+
+
+def _spanish_ordinal(n: int, suffix: str) -> str:
+    """Expand Spanish ordinal abbreviations (1.º, 2.ª, 1.er) into spoken Spanish words."""
+    suf = suffix.lower()
+    if suf == 'er' and n in _ES_ORDINAL_APOC:
+        return _ES_ORDINAL_APOC[n]
+    if suf == 'ª':
+        return _ES_ORDINAL_F.get(n) or _spanish_cardinal(n)
+    return _ES_ORDINAL_M.get(n) or _spanish_cardinal(n)
+
+
+def _strip_heading_ornaments(text: str) -> str:
+    """Remove symmetric decorative rules/asterisks/bullets around a heading (e.g. '— II —' -> 'II')."""
+    s = text.strip()
+    s = _SECTION_SIGN_RE.sub('', s).strip()
+    m = _ORNAMENT_PAIR_RE.match(s)
+    if m and any(ch.isalnum() for ch in m.group(2)):
+        return m.group(2).strip()
+    return s
+
+
+def _is_bare_roman_heading(text: str) -> int | None:
+    """Return numeric value (1..99) if text is a bare Roman numeral heading, else None."""
+    m = _BARE_ROMAN_HEADING_RE.fullmatch(text.strip())
+    if not m:
+        return None
+    tok = m.group(1)
+    if tok in _BARE_ROMAN_EXCLUDED:
+        return None
+    val = _parse_roman(tok)
+    return val if val is not None and 1 <= val <= 99 else None
+
+
+def is_structural_heading(text: str) -> bool:
+    """Return True when a standalone block is unmistakably a chapter/section heading.
+
+    Detects non-<h1>..<h6> headings common in Wikisource and classic EPUBs (such as
+    <div><b>I</b></div>, <p>Capítulo IV</p>, <p>Primera parte</p>, <p>Prólogo</p>)
+    without matching normal narrative prose or dialogue.
+    """
+    s = normalize(text)
+    if not s or len(s) > 120:
+        return False
+    core = _strip_heading_ornaments(s)
+    if not core or _NON_HEADING_END_RE.search(core):
+        return False
+    if _is_bare_roman_heading(core) is not None:
+        return True
+    m_arabic = _BARE_ARABIC_HEADING_RE.fullmatch(core)
+    if m_arabic and 1 <= int(m_arabic.group(1)) <= 299:
+        return True
+    if _ES_NUMBERED_HEADING_RE.match(core) or _ES_PREPOSED_ORDINAL_HEADING_RE.match(core):
+        return True
+    if _EN_NUMBERED_HEADING_RE.match(core):
+        return True
+    if _STANDALONE_LABEL_RE.fullmatch(core):
+        return True
+    return False
+
+
+def _is_all_caps_heading(text: str) -> bool:
+    """Return True if a heading is written entirely in uppercase (excluding bare Roman numerals)."""
+    s = text.strip()
+    if not s or len(s) > 120 or _NON_HEADING_END_RE.search(s):
+        return False
+    if _is_bare_roman_heading(s) is not None:
+        return False
+    letters = [ch for ch in s if ch.isalpha()]
+    if len(letters) < 4 and not (len(s.split()) >= 2 and len(letters) >= 3):
+        return False
+    return all(ch.isupper() for ch in letters)
+
+
+def _sentence_case_heading(text: str, *, language: str = '') -> str:
+    """Convert an ALL-CAPS heading into natural sentence case for TTS without mangling numerals."""
+    lowered = text.lower()
+    # Preserve standalone uppercase Roman numerals in non-initial positions (e.g. FELIPE II, SIGLO XIX)
+    # and after structural keywords when language is unspecified (so a later language pass can expand them).
+    orig_tokens = text.split()
+    low_tokens = lowered.split()
+    if len(orig_tokens) == len(low_tokens):
+        for idx, (orig, low) in enumerate(zip(orig_tokens, low_tokens)):
+            core = orig.strip('.,:;!?¿¡()[]«»"\'—–-')
+            if not core:
+                continue
+            val = _parse_roman(core)
+            if val is not None:
+                # Keep Roman numeral uppercase for monarchs/centuries (<=30, non-initial)
+                # or after a structural keyword when language is not yet known.
+                if (idx > 0 and val <= 30 and core not in _BARE_ROMAN_EXCLUDED) or (
+                    not language and val <= 399 and idx > 0
+                ):
+                    low_tokens[idx] = orig
+        lowered = ' '.join(low_tokens)
+
+    # Capitalize the first alphabetic character at start and after sentence-ending punctuation.
+    chars = list(lowered)
+    cap_next = True
+    for i, ch in enumerate(chars):
+        if cap_next and ch.isalpha():
+            chars[i] = ch.upper()
+            cap_next = False
+        elif ch in '.!?…':
+            cap_next = True
+    out = ''.join(chars)
+    if language == 'en':
+        out = re.sub(r"\bi(?=(?:'(?:m|ll|ve|d))?\b)", 'I', out)
+    return out
+
+
+def normalize_heading_text(text: str, *, language: str = '', is_heading: bool = False) -> str:
+    """Normalize chapter and section headings for natural, language-aware TTS delivery.
+
+    - Strips decorative symmetric ornaments ('— II —' -> 'II').
+    - Expands Roman numerals and common heading abbreviations/ordinals in headings
+      ('I' -> 'Uno', 'Capítulo IV' -> 'Capítulo cuatro', 'Chapter IV' -> 'Chapter four')
+      without inventing words the book does not have or altering body prose.
+    - Converts ALL-CAPS headings ('EL MONTE DE LAS ÁNIMAS') to natural sentence case so
+      TTS phonemizers do not spell short uppercase words as acronyms.
+    """
+    s = normalize(text)
+    if not s:
+        return s
+    heading = is_heading or is_structural_heading(s)
+    if not heading:
+        return s
+
+    lang = _normalize_language(language)
+    s = _strip_heading_ornaments(s)
+    was_all_caps = _is_all_caps_heading(s)
+
+    if lang == 'es':
+        s = re.sub(r'^(?i:cap\.)\s*(?=[IVXLCDM\d])', 'Capítulo ', s)
+        s = re.sub(r'^(?i:vol\.)\s*(?=[IVXLCDM\d])', 'Volumen ', s)
+        s = re.sub(r'^(?i:núm\.|n\.º|nº)\s*(?=[IVXLCDM\d])', 'Número ', s)
+
+        def _repl_es_ordinal(m: re.Match) -> str:
+            word = _spanish_ordinal(int(m.group(1)), m.group(2))
+            return word.capitalize() if m.start() == 0 else word
+
+        s = _ES_ORDINAL_ABBREV_RE.sub(_repl_es_ordinal, s)
+
+        bare_val = _is_bare_roman_heading(s)
+        if bare_val is not None:
+            s = _spanish_cardinal(bare_val).capitalize()
+        else:
+            m_kw = _ES_KW_ROMAN_RE.match(s)
+            if m_kw:
+                val = _parse_roman(m_kw.group(3))
+                if val is not None and val <= 399:
+                    s = f'{m_kw.group(1)}{m_kw.group(2)}{_spanish_cardinal(val)}{s[m_kw.end():]}'
+            elif is_heading:
+                m_lead = _LEADING_ROMAN_TITLE_RE.match(s)
+                if m_lead:
+                    val = _parse_roman(m_lead.group(1))
+                    if val is not None and val <= 399 and m_lead.group(1) not in _BARE_ROMAN_EXCLUDED:
+                        sep = ': ' if ':' in m_lead.group(2) else '. '
+                        s = f'{_spanish_cardinal(val).capitalize()}{sep}{m_lead.group(3)}'
+            s = _ES_HEADING_DASH_SEP_RE.sub(r'\1. ', s)
+    elif lang == 'en':
+        s = re.sub(r'^(?i:ch\.)\s*(?=[IVXLCDM\d])', 'Chapter ', s)
+        s = re.sub(r'^(?i:vol\.)\s*(?=[IVXLCDM\d])', 'Volume ', s)
+
+        bare_val = _is_bare_roman_heading(s)
+        if bare_val is not None:
+            s = _english_cardinal(bare_val).capitalize()
+        else:
+            m_kw = _EN_KW_ROMAN_RE.match(s)
+            if m_kw:
+                val = _parse_roman(m_kw.group(3))
+                if val is not None and val <= 399:
+                    s = f'{m_kw.group(1)}{m_kw.group(2)}{_english_cardinal(val)}{s[m_kw.end():]}'
+            elif is_heading:
+                m_lead = _LEADING_ROMAN_TITLE_RE.match(s)
+                if m_lead:
+                    val = _parse_roman(m_lead.group(1))
+                    if val is not None and val <= 399 and m_lead.group(1) not in _BARE_ROMAN_EXCLUDED:
+                        sep = ': ' if ':' in m_lead.group(2) else '. '
+                        s = f'{_english_cardinal(val).capitalize()}{sep}{m_lead.group(3)}'
+            s = _EN_HEADING_DASH_SEP_RE.sub(r'\1. ', s)
+
+    if was_all_caps:
+        s = _sentence_case_heading(s, language=lang)
+
+    return normalize(s)
+
+
 def prepare_tts_text(text: str, *, language: str = '', is_heading: bool = False) -> str:
     """Prepare an extracted EPUB paragraph for natural TTS synthesis."""
     lang = _normalize_language(language)
-    cleaned = normalize_spanish_dialogue(text) if lang != 'en' else text
+    heading = is_heading or is_structural_heading(text)
+    cleaned = normalize_heading_text(text, language=lang, is_heading=heading) if heading else text
+    cleaned = normalize_spanish_dialogue(cleaned) if lang != 'en' else cleaned
     cleaned = normalize_tts_typography(cleaned)
-    return ensure_heading_punctuation(cleaned, is_heading=is_heading)
+    return ensure_heading_punctuation(cleaned, is_heading=heading)
 
 
 def strip_brackets(text: str) -> str:
@@ -426,16 +762,23 @@ def extract_book(path):
                     continue
                 chapter = len(chapters)
                 ch_title = toc_map.get(chapter_path) or heading or f'{default_prefix} {chapter + 1}'
+                toc_title = toc_map.get(chapter_path)
                 ch_chars = 0
-                for paragraph, is_heading in blocks:
-                    tts_paragraph = prepare_tts_text(paragraph, language=language, is_heading=is_heading)
+                for block_idx, (paragraph, is_heading) in enumerate(blocks):
+                    block_is_heading = is_heading or is_structural_heading(paragraph)
+                    if not block_is_heading:
+                        if block_idx <= 2 and toc_title and normalize(paragraph).casefold() == toc_title.casefold():
+                            block_is_heading = True
+                        elif block_idx == 0 and _is_all_caps_heading(paragraph):
+                            block_is_heading = True
+                    tts_paragraph = prepare_tts_text(paragraph, language=language, is_heading=block_is_heading)
                     if not tts_paragraph:
                         continue
                     chunks = list(split_paragraph(tts_paragraph))
                     for i, text in enumerate(chunks):
                         ch_chars += len(text)
                         entry = {'text': text, 'chapter': chapter, 'pause_ms': 650 if i == len(chunks) - 1 else 250}
-                        if is_heading:
+                        if block_is_heading:
                             entry['is_heading'] = True
                         passages.append(entry)
                 if ch_chars == 0:

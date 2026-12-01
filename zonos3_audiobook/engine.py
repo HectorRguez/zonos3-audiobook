@@ -24,7 +24,15 @@ import time
 import wave
 from pathlib import Path
 
-from .epub import PLAN_VERSION, ensure_heading_punctuation, extract_book, extract_cover, filter_passages, prepare_tts_text
+from .epub import (
+    PLAN_VERSION,
+    ensure_heading_punctuation,
+    extract_book,
+    extract_cover,
+    filter_passages,
+    is_structural_heading,
+    prepare_tts_text,
+)
 
 ROOT = Path(__file__).resolve().parent
 _VOICE_LIST = json.loads((ROOT / 'voices.json').read_text(encoding='utf-8'))
@@ -56,9 +64,10 @@ CLAUSE_PAUSE_MS = 260
 SENTENCE_PAUSE_MS = 580
 EXPRESSIVE_SENTENCE_PAUSE_MS = 680
 PARAGRAPH_PAUSE_MS = 950
-HEADING_PAUSE_MS = 1150
+HEADING_PAUSE_MS = 1400
+PRE_HEADING_PAUSE_MS = 1450
 SCENE_BREAK_PAUSE_MS = 1600
-CHAPTER_PAUSE_MS = 1800
+CHAPTER_PAUSE_MS = 2100
 MODEL_ID = 'Zyphra/ZONOS3-Mini@backbone-ptq+zac-keep2'
 TARGET_LUFS = -18.0
 TRUE_PEAK_LIMIT_DB = -2.5
@@ -221,21 +230,30 @@ def rechunk_passages(
     clause_pause = int(os.environ.get('ZONOS3_CLAUSE_PAUSE_MS', str(CLAUSE_PAUSE_MS)))
     para_pause = int(os.environ.get('ZONOS3_PARAGRAPH_PAUSE_MS', str(PARAGRAPH_PAUSE_MS)))
     head_pause = int(os.environ.get('ZONOS3_HEADING_PAUSE_MS', str(HEADING_PAUSE_MS)))
+    pre_head_pause = int(os.environ.get('ZONOS3_PRE_HEADING_PAUSE_MS', str(PRE_HEADING_PAUSE_MS)))
     scene_pause = int(os.environ.get('ZONOS3_SCENE_BREAK_PAUSE_MS', str(SCENE_BREAK_PAUSE_MS)))
     chapter_pause = int(os.environ.get('ZONOS3_CHAPTER_PAUSE_MS', str(CHAPTER_PAUSE_MS)))
 
     split_out = []
     for p in passages:
-        is_heading = bool(p.get('is_heading', False))
+        explicit_heading = bool(p.get('is_heading', False))
         raw_text = p['text']
         if is_scene_break(raw_text):
             if split_out and split_out[-1]['chapter'] == p['chapter']:
                 split_out[-1]['pause_ms'] = max(split_out[-1]['pause_ms'], scene_pause)
             continue
+        is_heading = explicit_heading or is_structural_heading(raw_text)
         if language:
             raw_text = prepare_tts_text(raw_text, language=language, is_heading=is_heading)
-        elif is_heading:
+        elif explicit_heading:
             raw_text = ensure_heading_punctuation(raw_text, is_heading=True)
+        if (
+            is_heading
+            and split_out
+            and split_out[-1]['chapter'] == p['chapter']
+            and not split_out[-1].get('_is_head')
+        ):
+            split_out[-1]['pause_ms'] = max(split_out[-1]['pause_ms'], pre_head_pause)
         pieces = list(
             split_sentence_bounded(
                 raw_text,
@@ -275,7 +293,7 @@ def rechunk_passages(
         return split_out
 
     # Merge adjacent short paragraphs within the SAME chapter up to max_chars while
-    # preserving chapter boundaries, opening chapter titles, and terminal pauses.
+    # preserving chapter boundaries, opening chapter titles, internal headings, and terminal pauses.
     merged = []
     seen_chapters: set[int] = set()
     for p in split_out:
@@ -290,6 +308,7 @@ def rechunk_passages(
             prev is not None
             and not is_chapter_first
             and not prev_is_heading
+            and not p.get('_is_head')
             and prev['chapter'] == p['chapter']
             and (len(prev['text']) < merge_min_chars or len(p['text']) < merge_min_chars)
             and len(prev['text']) + 1 + len(p['text']) <= max_chars

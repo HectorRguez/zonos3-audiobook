@@ -8,7 +8,10 @@ from zonos3_audiobook.epub import (
     extract_book,
     filter_passages,
     html_paragraphs,
+    is_structural_heading,
+    normalize_heading_text,
     normalize_spanish_dialogue,
+    prepare_tts_text,
     split_paragraph,
     validate_archive,
 )
@@ -211,4 +214,120 @@ def test_english_book_keeps_parenthetical_dashes_untouched(tmp_path):
     assert ensure_heading_punctuation('Prólogo:') == 'Prólogo:'
     assert ensure_heading_punctuation('¡Fuego!') == '¡Fuego!'
     assert ensure_heading_punctuation('Continuará…') == 'Continuará…'
+
+
+@pytest.mark.parametrize('raw,lang,is_heading,expected', [
+    # Spanish bare Roman numerals (e.g. Bécquer's Leyendas 1871 Wikisource sections)
+    ('I', 'es', False, 'Uno.'),
+    ('II', 'es', False, 'Dos.'),
+    ('III', 'es', True, 'Tres.'),
+    ('IV', 'es', True, 'Cuatro.'),
+    ('XII', 'es', True, 'Doce.'),
+    ('XXIV', 'es', True, 'Veinticuatro.'),
+    ('I.', 'es', True, 'Uno.'),
+    ('— II —', 'es', True, 'Dos.'),
+    ('· III ·', 'es', False, 'Tres.'),
+    ('§ IV', 'es', False, 'Cuatro.'),
+    # Spanish explicit keywords, abbreviations, ordinals, and subtitles
+    ('Capítulo I', 'es', True, 'Capítulo uno.'),
+    ('Capítulo IV. La noche de difuntos', 'es', True, 'Capítulo cuatro. La noche de difuntos.'),
+    ('CAPÍTULO IV. LA NOCHE DE DIFUNTOS', 'es', True, 'Capítulo cuatro. La noche de difuntos.'),
+    ('Parte II — En el palacio', 'es', True, 'Parte dos. En el palacio.'),
+    ('Libro III: Toledo', 'es', True, 'Libro tres: Toledo.'),
+    ('Cap. IV', 'es', False, 'Capítulo cuatro.'),
+    ('Vol. II', 'es', False, 'Volumen dos.'),
+    ('Núm. III', 'es', True, 'Número tres.'),
+    ('Capítulo 1.º', 'es', True, 'Capítulo primero.'),
+    ('2.ª parte', 'es', False, 'Segunda parte.'),
+    ('1.er acto', 'es', False, 'Primer acto.'),
+    ('I. El monte de las ánimas', 'es', True, 'Uno. El monte de las ánimas.'),
+    ('IV — La catedral', 'es', True, 'Cuatro. La catedral.'),
+    ('— Capítulo III —', 'es', False, 'Capítulo tres.'),
+    # Spanish ALL-CAPS headings -> sentence case without mangling valid non-initial Roman numerals or words
+    ('EL MONTE DE LAS ÁNIMAS', 'es', True, 'El monte de las ánimas.'),
+    ('LOS OJOS VERDES', 'es', True, 'Los ojos verdes.'),
+    ('LA AJORCA DE ORO', 'es', True, 'La ajorca de oro.'),
+    ('PRÓLOGO', 'es', True, 'Prólogo.'),
+    ('MI VIDA', 'es', True, 'Mi vida.'),
+    ('VI LA LUZ', 'es', True, 'Vi la luz.'),
+    ('FELIPE II', 'es', True, 'Felipe II.'),
+    ('EL SIGLO XIX', 'es', True, 'El siglo XIX.'),
+    # Bare legend/story titles stay faithful (never invent "Capítulo 1")
+    ('El monte de las ánimas', 'es', True, 'El monte de las ánimas.'),
+    ('Los ojos verdes', 'es', True, 'Los ojos verdes.'),
+    # English headings (language-aware, does not break English books)
+    ('I', 'en', True, 'One.'),
+    ('IV', 'en', False, 'Four.'),
+    ('Chapter I', 'en', True, 'Chapter one.'),
+    ('Chapter IV — The Storm', 'en', True, 'Chapter four. The Storm.'),
+    ('Ch. XII', 'en', False, 'Chapter twelve.'),
+    ('CHAPTER II. THE RETURN', 'en', True, 'Chapter two. The return.'),
+    ('THE CANTERVILLE GHOST', 'en', True, 'The canterville ghost.'),
+    ('WHY I WROTE THIS', 'en', True, 'Why I wrote this.'),
+    ('HENRY VIII', 'en', True, 'Henry VIII.'),
+    ('The Gift of the Magi', 'en', True, 'The Gift of the Magi.'),
+    # Body prose and dialogue must NOT be altered as headings
+    ('Felipe II reinó en España.', 'es', False, 'Felipe II reinó en España.'),
+    ('El siglo XIX fue turbulento.', 'es', False, 'El siglo XIX fue turbulento.'),
+    ('Parte de la tripulación se quedó atrás.', 'es', False, 'Parte de la tripulación se quedó atrás.'),
+    ('I am here.', 'en', False, 'I am here.'),
+    ('—Hola —dijo Juan—.', 'es', False, 'Hola, dijo Juan.'),
+])
+def test_prepare_tts_text_heading_normalization_es_and_en(raw, lang, is_heading, expected):
+    out = prepare_tts_text(raw, language=lang, is_heading=is_heading)
+    assert out == expected
+    # Must be idempotent when called again (e.g. extract_book -> rechunk_passages)
+    assert prepare_tts_text(out, language=lang, is_heading=is_heading) == expected
+
+
+def test_extract_book_detects_wikisource_div_titles_and_roman_sections(tmp_path):
+    files = {
+        'META-INF/container.xml': '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+        'book.opf': '''<package xmlns="http://www.idpf.org/opf" version="3.0">
+          <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <dc:title>Leyendas</dc:title>
+            <dc:creator>Gustavo Adolfo Bécquer</dc:creator>
+            <dc:language>es</dc:language>
+          </metadata>
+          <manifest>
+            <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+            <item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
+          </manifest>
+          <spine><itemref idref="c1"/></spine>
+        </package>''',
+        'nav.xhtml': '<html xmlns:epub="http://www.idpf.org/ops"><body><nav epub:type="toc"><ol><li><a href="c1.xhtml">El monte de las ánimas</a></li></ol></nav></body></html>',
+        'c1.xhtml': '''<html><body>
+          <div>EL MONTE DE LAS ÁNIMAS</div>
+          <p>La noche de difuntos me despertó el doble de las campanas.</p>
+          <div><b>I</b></div>
+          <p>—Atad los perros.</p>
+          <div><b>II</b></div>
+          <p>Los servidores acababan de levantar los manteles.</p>
+        </body></html>''',
+    }
+    metadata, passages = extract_book(archive(tmp_path, files))
+    assert metadata['chapters'][0]['title'] == 'El monte de las ánimas'
+    assert [(p['text'], bool(p.get('is_heading'))) for p in passages] == [
+        ('El monte de las ánimas.', True),
+        ('La noche de difuntos me despertó el doble de las campanas.', False),
+        ('Uno.', True),
+        ('Atad los perros.', False),
+        ('Dos.', True),
+        ('Los servidores acababan de levantar los manteles.', False),
+    ]
+
+
+def test_unspecified_language_preserves_roman_for_later_voice_language():
+    # When EPUB metadata omits <dc:language>, ALL-CAPS heading keeps uppercase Roman numeral
+    # so rechunk_passages can expand it using the selected voice language.
+    stage1 = normalize_heading_text('CAPÍTULO IV', language='', is_heading=True)
+    assert stage1 == 'Capítulo IV'
+    assert prepare_tts_text(stage1, language='es', is_heading=True) == 'Capítulo cuatro.'
+    assert not is_structural_heading('D.')
+    assert not is_structural_heading('1871')
+    assert not is_structural_heading('Parte de la tripulación se quedó atrás.')
+    assert is_structural_heading('IV')
+    assert is_structural_heading('— II —')
+    assert is_structural_heading('Primera parte')
+
 
