@@ -124,21 +124,16 @@ Running CPU encoding alongside GPU synthesis surfaced two sneaky contention trap
 
 ## Quickstart
 
-Build the container (defaults to `CUDA_ARCH=89-real` for RTX 40xx / L4; pass `--build-arg CUDA_ARCH=86-real` for RTX 30xx, `80-real` for A100, or `90-real` for H100):
-
-```bash
-docker build -t zonos3-audiobook .
-```
-
-Convert an EPUB into a chaptered M4B:
+Convert an EPUB into a chaptered M4B with the prebuilt multi-arch CUDA image (~1.5 GiB, supports RTX 30xx/40xx/50xx, L4, A100, and H100; weights bundled):
 
 ```bash
 docker run --rm --gpus all -v "$(pwd)/books:/books" \
-  zonos3-audiobook /books/my-book.epub -o /books/my-book.m4b --voice rupert
+  ghcr.io/hectorrguez/zonos3-audiobook:latest /books/my-book.epub -o /books/my-book.m4b --voice rupert
 ```
 
 - **Bundled voices:** `rupert` (English UK) and `savannah` (English US) — or pass `--voice-codes /books/voice.codes.npy --language en_us` (or `--voice-embedding`) for any custom speaker file.
 - **Resumable runs:** add `--work-dir /books/work` to checkpoint chunks across restarts.
+- **Build from source:** `docker build -t zonos3-audiobook .` (defaults to `CUDA_ARCH=89-real` for RTX 40xx / L4; pass `--build-arg CUDA_ARCH=86-real` for RTX 30xx, `80-real` for A100, or `90-real` for H100).
 - **Local Python tests** (Python 3.10+ & `ffmpeg`, only `defusedxml` at runtime): `pip install -e ".[dev]" && pytest -q` · see [docs/preprocessing.md](docs/preprocessing.md).
 
 
