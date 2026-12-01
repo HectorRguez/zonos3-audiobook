@@ -162,7 +162,7 @@ def test_synthesize_book_parallel_resume_and_44khz_m4b(tmp_path):
             return {'event': 'done', 'stopped': False}
 
     work = tmp_path / 'work'
-    res = zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', batch_engine=FakeBatchEngine(), pipelined_encode=False)
+    res = zw.synthesize_book(epub, work, 'zonos3-rupert-en', batch_engine=FakeBatchEngine(), pipelined_encode=False)
     assert not res['stopped']
     assert res['total_chunks'] >= 6
     m4b = work / 'audiobook.m4b'
@@ -179,7 +179,7 @@ def test_synthesize_book_parallel_resume_and_44khz_m4b(tmp_path):
     # Corrupt 1 chunk and resume: only 1 chunk should regenerate
     calls.clear()
     (work / 'chunks/000001.wav').write_bytes(b'corrupt')
-    res2 = zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', batch_engine=FakeBatchEngine(), pipelined_encode=False)
+    res2 = zw.synthesize_book(epub, work, 'zonos3-rupert-en', batch_engine=FakeBatchEngine(), pipelined_encode=False)
     assert len(calls) == 1
     assert res2['resumed_chunks'] == res['total_chunks'] - 1
 
@@ -241,7 +241,7 @@ def test_cover_art_real_chapter_titles_and_bracket_stripping_in_m4b(tmp_path):
     zw.synthesize_book(
         epub,
         work,
-        'zonos3-rodrigo-es',
+        {'id': 'es-custom', 'language': 'es', 'voice_stem': 'Custom/es'},
         batch_engine=FakeBatchEngine(),
         selected_chapters=[1],
         skip_brackets=True,
@@ -324,7 +324,7 @@ def test_synthesize_book_with_batch_engine_and_async_checkpoint(tmp_path):
     res = zw.synthesize_book(
         epub,
         work,
-        'zonos3-rodrigo-es',
+        'zonos3-rupert-en',
         batch_engine=eng,
         on_chunk_saved=lambda idx, p: saved.append((idx, p.name)),
     )
@@ -500,7 +500,13 @@ def test_rechunk_normalizes_mistagged_spanish_epub_when_using_spanish_voice(tmp_
             return {'event': 'done', 'stopped': False}
 
     work = tmp_path / 'work'
-    zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', batch_engine=FakeBatchEngine(), pipelined_encode=False)
+    zw.synthesize_book(
+        epub,
+        work,
+        {'id': 'es-custom', 'language': 'es', 'voice_stem': 'Custom/es'},
+        batch_engine=FakeBatchEngine(),
+        pipelined_encode=False,
+    )
     assert seen == ['La biblioteca.', 'Hola, dijo Juan. ¿Cómo estás?']
     info = json.loads(
         subprocess.check_output(['ffprobe', '-v', 'error', '-show_chapters', '-of', 'json', str(work / 'audiobook.m4b')])
@@ -635,7 +641,7 @@ def test_pipelined_encode_overlaps_synthesis_and_matches_book_layout(tmp_path, m
     monkeypatch.setattr(zw, 'LOUDNESS_SAMPLE_CHUNKS', 2)  # tiny fixture: gain known after two chunks
     epub = _zip_fixture_epub(tmp_path)
     eng = _OrderedFakeEngine(delay_s=0.15)
-    res = zw.synthesize_book(epub, tmp_path / 'work', 'zonos3-rodrigo-es', batch_engine=eng, pipelined_encode=True)
+    res = zw.synthesize_book(epub, tmp_path / 'work', 'zonos3-rupert-en', batch_engine=eng, pipelined_encode=True)
     assert not res['stopped']
     assert eng.order == 'fifo'
     assert sorted(eng.manifest) == list(range(res['total_chunks']))
@@ -652,20 +658,21 @@ def test_pipelined_encode_overlaps_synthesis_and_matches_book_layout(tmp_path, m
 def test_pipelined_encode_stops_cleanly_when_synthesis_is_paused(tmp_path):
     epub = _zip_fixture_epub(tmp_path)
     work = tmp_path / 'work'
-    res = zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', batch_engine=_OrderedFakeEngine(stop_after=1),
+    res = zw.synthesize_book(epub, work, 'zonos3-rupert-en', batch_engine=_OrderedFakeEngine(stop_after=1),
                              pipelined_encode=True)
     assert res['stopped']
     assert not (work / 'segments').exists()
     assert not (work / 'audiobook.m4b').exists()
     # Resuming finishes the book from the checkpointed chunk.
-    res2 = zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', batch_engine=_OrderedFakeEngine(), pipelined_encode=True)
+    res2 = zw.synthesize_book(epub, work, 'zonos3-rupert-en', batch_engine=_OrderedFakeEngine(), pipelined_encode=True)
     assert not res2['stopped'] and res2['resumed_chunks'] == 1
     assert (work / 'audiobook.m4b').is_file()
 
 
 def test_resolve_voice_supports_ids_aliases_and_custom_dicts(tmp_path):
+    assert list(zw.DEFAULT_VOICES) == ['zonos3-rupert-en', 'zonos3-savannah-en']
     assert zw.resolve_voice('rupert')['id'] == 'zonos3-rupert-en'
-    assert zw.resolve_voice('zonos3-rodrigo-es')['language'] == 'es'
+    assert zw.resolve_voice('savannah')['language'] == 'en_us'
     custom = {'id': 'my-clone', 'language': 'es', 'voice_codes': str(tmp_path / 'clone.codes.npy')}
     assert zw.resolve_voice(custom) == custom
     eng = zw.Zonos3BatchEngine()
@@ -678,7 +685,8 @@ def test_cli_list_voices_and_output_path(tmp_path, monkeypatch, capsys):
     assert cli.main(['--list-voices']) == 0
     out = capsys.readouterr().out
     assert 'zonos3-rupert-en' in out
-    assert 'zonos3-rodrigo-es' in out
+    assert 'zonos3-savannah-en' in out
+    assert 'rodrigo' not in out.lower()
 
     epub = _zip_fixture_epub(tmp_path)
     out_m4b = tmp_path / 'nested' / 'custom_book.m4b'

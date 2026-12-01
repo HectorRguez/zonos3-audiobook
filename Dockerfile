@@ -29,10 +29,10 @@ RUN git init zonos3 \
     && git checkout FETCH_HEAD \
     && git submodule update --init --depth 1 servers/ggml/ggml third_party/zyphra-textnorm
 
-# Download Apache 2.0 GGUF weights + official Spanish & English voice .npy sidecars
+# Download Apache 2.0 GGUF weights + the 2 official English voice .npy sidecars (Rupert UK, Savannah US)
 RUN pip3 install --no-cache-dir --break-system-packages "huggingface_hub>=0.25" \
     && mkdir -p /models-raw \
-    && python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Zyphra/ZONOS3-Mini', local_dir='/models-raw', allow_patterns=['gguf/backbone-ptq.gguf', 'gguf/zac-keep2.gguf', 'gguf/voices/Spanish/Rodrigo_es_M_1.*.npy', 'gguf/voices/Spanish/Ximena_es_F_1.*.npy', 'gguf/voices/English/Wyatt_en-American_M_1.*.npy', 'gguf/voices/English/Savannah_en-American_F_1.*.npy', 'gguf/voices/English/Rupert_en-British_M_1.*.npy', 'gguf/voices/English/Imogen_en-British_F_1.*.npy'])"
+    && python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Zyphra/ZONOS3-Mini', local_dir='/models-raw', allow_patterns=['gguf/backbone-ptq.gguf', 'gguf/zac-keep2.gguf', 'gguf/voices/English/Savannah_en-American_F_1.*.npy', 'gguf/voices/English/Rupert_en-British_M_1.*.npy'])"
 
 # Apply continuous-batching, GPU iRFFT, GPU Radix Top-K, and F16 ZAC patch + prepack tool
 COPY cpp/optimize.patch /src/optimize.patch
@@ -55,12 +55,11 @@ RUN cmake -B build -G Ninja \
     && cmake --build build --target zonos3-batch-core zonos3-prepack -j"$(nproc)"
 
 # Pre-pack GGUFs at build time (F16->Q8_0 output head + F32->F16 ZAC tables, zero cold-start CPU conversion)
-RUN mkdir -p /models/gguf/voices/English /models/gguf/voices/Spanish \
+RUN mkdir -p /models/gguf/voices/English \
     && ./build/zonos3-prepack /models-raw/gguf/backbone-ptq.gguf /models/gguf/backbone-ptq.gguf \
     && ./build/zonos3-prepack /models-raw/gguf/zac-keep2.gguf /models/gguf/zac-keep2.gguf \
-    && cp /models-raw/gguf/voices/English/*.npy /models/gguf/voices/English/ \
-    && cp /models-raw/gguf/voices/Spanish/*.npy /models/gguf/voices/Spanish/ \
-    && ls -lh /models/gguf/ /models/gguf/voices/English/ /models/gguf/voices/Spanish/
+    && cp /models-raw/gguf/voices/English/Rupert_en-British_M_1.*.npy /models-raw/gguf/voices/English/Savannah_en-American_F_1.*.npy /models/gguf/voices/English/ \
+    && ls -lh /models/gguf/ /models/gguf/voices/English/
 
 # Build lean zonos3-batch driver (isolated layer for fast incremental rebuilds)
 COPY cpp/zonos3-batch.cpp /src/zonos3/servers/ggml/src/zonos3-batch.cpp
