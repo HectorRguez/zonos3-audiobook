@@ -49,12 +49,12 @@ jobs:
           if echo "$changed" | grep -Eq '^(cpp/|zonos3_audiobook/|Dockerfile$|pyproject\.toml$)'; then
             worker=true
           fi
-          if echo "$changed" | grep -Eq '^(README\.md$|zonos3_audiobook/epub\.py$|pyproject\.toml$)'; then
+          if echo "$changed" | grep -Eq '^(zonos3_audiobook/epub\.py$|pyproject\.toml$)'; then
             web=true
           fi
 
           if [[ "$worker" == "false" && "$web" == "false" ]]; then
-            echo "No runtime or write-up files changed; skipping downstream dispatch."
+            echo "No runtime files changed; skipping downstream dispatch."
             exit 0
           fi
 

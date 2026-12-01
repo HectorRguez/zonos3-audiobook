@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 334" width="720" height="334" role="img" aria-label="Audiobook hours generated per dollar on NVIDIA L4 versus NVIDIA H100 across RunPod and Modal">
+  <title>Audiobook hours generated per dollar on NVIDIA L4 versus NVIDIA H100 across RunPod and Modal</title>
+  <defs>
+    <linearGradient id="z3-econ-peak" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1f5f4a" />
+      <stop offset="72%" stop-color="#2d7d62" />
+      <stop offset="100%" stop-color="#c28c2c" />
+    </linearGradient>
+  </defs>
+  <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
+  <text x="16" y="20" font-size="12.5" font-weight="600" fill="#59636e">Audiobook hours generated per $1 (higher is cheaper)</text>
+  <rect x="16" y="32" width="8" height="8" rx="2" fill="#1f5f4a" />
+  <text x="30" y="40.5" font-size="11.5" font-weight="600" fill="#59636e">L4 · zonos3-audiobook (~164× RT end-to-end)</text>
+  <rect x="318" y="32" width="8" height="8" rx="2" fill="#c5cdd6" />
+  <text x="332" y="40.5" font-size="11.5" font-weight="600" fill="#59636e">H100 · SGLang-Omni (457× RT synth only)</text>
+  <text x="16" y="72" font-size="13" font-weight="700" fill="#1f2328">RunPod Pod (Secure Cloud)</text>
+  <text x="16" y="93" font-size="12.5" font-weight="500" fill="#1f2328">L4 · $0.49/hr</text>
+  <rect x="166" y="83" width="336.0" height="12" rx="6" fill="url(#z3-econ-peak)" />
+  <text x="704" y="93" text-anchor="end" font-size="13" font-weight="800" fill="#1f5f4a">335 hrs/$ · ~$0.03/book</text>
+  <text x="16" y="115" font-size="12.5" font-weight="500" fill="#59636e">H100 SXM5 · $3.49/hr</text>
+  <rect x="166" y="105" width="131.4" height="12" rx="6" fill="#c5cdd6" />
+  <text x="704" y="115" text-anchor="end" font-size="12.5" font-weight="600" fill="#59636e">131 hrs/$ · ~$0.08/book</text>
+  <line x1="16" y1="140" x2="704" y2="140" stroke="#d1d9e0" stroke-width="1" />
+  <text x="16" y="158" font-size="13" font-weight="700" fill="#1f2328">RunPod Serverless (Flex)</text>
+  <text x="16" y="179" font-size="12.5" font-weight="500" fill="#1f2328">L4 · $0.75/hr</text>
+  <rect x="166" y="169" width="219.6" height="12" rx="6" fill="#1f5f4a" />
+  <text x="704" y="179" text-anchor="end" font-size="13" font-weight="800" fill="#1f5f4a">219 hrs/$ · ~$0.05/book</text>
+  <text x="16" y="201" font-size="12.5" font-weight="500" fill="#59636e">H100 · $5.39/hr</text>
+  <rect x="166" y="191" width="85.2" height="12" rx="6" fill="#c5cdd6" />
+  <text x="704" y="201" text-anchor="end" font-size="12.5" font-weight="600" fill="#59636e">85 hrs/$ · ~$0.12/book</text>
+  <line x1="16" y1="226" x2="704" y2="226" stroke="#d1d9e0" stroke-width="1" />
+  <text x="16" y="244" font-size="13" font-weight="700" fill="#1f2328">Modal Serverless</text>
+  <text x="16" y="265" font-size="12.5" font-weight="500" fill="#1f2328">L4 · $0.80/hr</text>
+  <rect x="166" y="255" width="205.6" height="12" rx="6" fill="#1f5f4a" />
+  <text x="704" y="265" text-anchor="end" font-size="13" font-weight="800" fill="#1f5f4a">205 hrs/$ · ~$0.05/book</text>
+  <text x="16" y="287" font-size="12.5" font-weight="500" fill="#59636e">H100 · $3.95/hr</text>
+  <rect x="166" y="277" width="116.3" height="12" rx="6" fill="#c5cdd6" />
+  <text x="704" y="287" text-anchor="end" font-size="12.5" font-weight="600" fill="#59636e">116 hrs/$ · ~$0.09/book</text>
+  <text x="16" y="320" font-size="11.5" fill="#59636e">Per-book cost assumes a 10-hour novel (GPU compute only). L4 includes EBU R128 mastering &amp; M4B encode.</text>
+</svg>
