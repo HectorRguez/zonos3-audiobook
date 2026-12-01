@@ -4,7 +4,7 @@
   <line x1="16" y1="8" x2="704" y2="8" stroke="#30363d" stroke-width="1" />
   <line x1="16" y1="82" x2="704" y2="82" stroke="#30363d" stroke-width="1" />
   <text x="130.7" y="45" text-anchor="middle" font-size="24" font-weight="800" fill="#3fb984">~164× RT</text>
-  <text x="130.7" y="66" text-anchor="middle" font-size="12" font-weight="500" fill="#9198a1">end-to-end · 182× synth (1× L4)</text>
+  <text x="130.7" y="66" text-anchor="middle" font-size="12" font-weight="500" fill="#9198a1">end-to-end (L4)</text>
   <line x1="245.3" y1="20" x2="245.3" y2="70" stroke="#30363d" stroke-width="1" />
   <text x="360.0" y="45" text-anchor="middle" font-size="24" font-weight="800" fill="#e6edf3">~2.7 GiB</text>
   <text x="360.0" y="66" text-anchor="middle" font-size="12" font-weight="500" fill="#9198a1">peak VRAM · fits 8 GB RTX</text>
