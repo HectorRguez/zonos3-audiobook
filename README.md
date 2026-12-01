@@ -5,7 +5,7 @@
 
 The upstream server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. An [SGLang-Omni](https://github.com/sgl-project/sglang-omni) backend targeting H100/H200 clusters at up to ~457× RT raw synthesis.
 
-Audiobooks want the opposite: maximum end-to-end throughput.
+Audiobooks want the opposite: maximum end-to-end throughput. We built this to power [audioepub.com](https://audioepub.com/en/).
 
 <p>
   <picture>
@@ -117,14 +117,3 @@ docker run --rm --gpus all -v "$(pwd)/books:/books" \
 - **Resumable runs:** add `--work-dir /books/work` to checkpoint chunks across restarts.
 - **Build from source:** `docker build -t zonos3-audiobook .` (defaults to `CUDA_ARCH=89-real` for RTX 40xx / L4; pass `--build-arg CUDA_ARCH=86-real` for RTX 30xx, `80-real` for A100, or `90-real` for H100).
 - **Local Python tests** (Python 3.10+ & `ffmpeg`, only `defusedxml` at runtime): `pip install -e ".[dev]" && pytest -q` · see [docs/preprocessing.md](docs/preprocessing.md).
-
-
-## Try it out
-
-Built to power [audioepub.com](https://audioepub.com/en/) — if you don’t have a CUDA GPU you can try it on the site:
-
-<p align="center">
-  <a href="https://audioepub.com/en/">
-    <img src="assets/audioepub-preview.png" alt="AudioEPUB — EPUB to M4B audiobook" width="760" />
-  </a>
-</p>
