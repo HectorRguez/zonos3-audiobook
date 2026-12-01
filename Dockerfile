@@ -1,0 +1,106 @@
+# Multi-stage CUDA 12.6 lean offline batch image for Zyphra/ZONOS3-Mini (Apache 2.0)
+# Override CUDA_ARCH for your GPU, e.g.:
+#   RTX 40xx / NVIDIA L4 (Ada):  --build-arg CUDA_ARCH=89-real  (default)
+#   RTX 30xx (Ampere):           --build-arg CUDA_ARCH=86-real
+#   A100 (Ampere):               --build-arg CUDA_ARCH=80-real
+#   H100 (Hopper):               --build-arg CUDA_ARCH=90-real
+#   Multi-arch (30xx/40xx/H100): --build-arg CUDA_ARCH="80;86;89;90"
+FROM nvidia/cuda:12.6.3-devel-ubuntu24.04 AS builder
+
+ARG CUDA_ARCH=89-real
+ARG ZONOS3_COMMIT=a50e14117d99181ba7f28047b451ba03ba1a09a9
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN rm -f /etc/apt/sources.list.d/cuda*.list /etc/apt/sources.list.d/nvidia*.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    git cmake ninja-build build-essential curl ca-certificates pkg-config libssl-dev python3 python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Rust toolchain for third_party/zyphra-textnorm
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+# Clone Zyphra/ZONOS3-Mini at pinned Apache 2.0 commit + required submodules only
+WORKDIR /src
+RUN git init zonos3 \
+    && cd zonos3 \
+    && git remote add origin https://github.com/Zyphra/ZONOS3-Mini.git \
+    && git fetch --depth 1 origin "${ZONOS3_COMMIT}" \
+    && git checkout FETCH_HEAD \
+    && git submodule update --init --depth 1 servers/ggml/ggml third_party/zyphra-textnorm
+
+# Download Apache 2.0 GGUF weights + official Spanish & English voice .npy sidecars
+RUN pip3 install --no-cache-dir --break-system-packages "huggingface_hub>=0.25" \
+    && mkdir -p /models-raw \
+    && python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Zyphra/ZONOS3-Mini', local_dir='/models-raw', allow_patterns=['gguf/backbone-ptq.gguf', 'gguf/zac-keep2.gguf', 'gguf/voices/Spanish/Rodrigo_es_M_1.*.npy', 'gguf/voices/Spanish/Ximena_es_F_1.*.npy', 'gguf/voices/English/Wyatt_en-American_M_1.*.npy', 'gguf/voices/English/Savannah_en-American_F_1.*.npy', 'gguf/voices/English/Rupert_en-British_M_1.*.npy', 'gguf/voices/English/Imogen_en-British_F_1.*.npy'])"
+
+# Apply continuous-batching, GPU iRFFT, GPU Radix Top-K, and F16 ZAC patch + prepack tool
+COPY cpp/optimize.patch /src/optimize.patch
+COPY cpp/zonos3-prepack.cpp /src/zonos3/servers/ggml/src/zonos3-prepack.cpp
+RUN cd /src/zonos3 && git apply /src/optimize.patch && touch servers/ggml/src/zonos3-batch.cpp
+
+# Build ggml-cuda, zyphra-textnorm, core lib, and prepack tool
+WORKDIR /src/zonos3/servers/ggml
+RUN cmake -B build -G Ninja \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DZONOS3_BATCH_ONLY=ON \
+      -DBUILD_SHARED_LIBS=OFF \
+      -DGGML_NATIVE=OFF \
+      -DGGML_CUDA=ON \
+      -DGGML_CUDA_GRAPHS=ON \
+      -DGGML_CUDA_NCCL=OFF \
+      -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCH}" \
+      -DCMAKE_C_FLAGS="-O3 -march=x86-64-v3" \
+      -DCMAKE_CXX_FLAGS="-O3 -march=x86-64-v3" \
+    && cmake --build build --target zonos3-batch-core zonos3-prepack -j"$(nproc)"
+
+# Pre-pack GGUFs at build time (F16->Q8_0 output head + F32->F16 ZAC tables, zero cold-start CPU conversion)
+RUN mkdir -p /models/gguf/voices/English /models/gguf/voices/Spanish \
+    && ./build/zonos3-prepack /models-raw/gguf/backbone-ptq.gguf /models/gguf/backbone-ptq.gguf \
+    && ./build/zonos3-prepack /models-raw/gguf/zac-keep2.gguf /models/gguf/zac-keep2.gguf \
+    && cp /models-raw/gguf/voices/English/*.npy /models/gguf/voices/English/ \
+    && cp /models-raw/gguf/voices/Spanish/*.npy /models/gguf/voices/Spanish/ \
+    && ls -lh /models/gguf/ /models/gguf/voices/English/ /models/gguf/voices/Spanish/
+
+# Build lean zonos3-batch driver (isolated layer for fast incremental rebuilds)
+COPY cpp/zonos3-batch.cpp /src/zonos3/servers/ggml/src/zonos3-batch.cpp
+RUN cmake --build build --target zonos3-batch -j"$(nproc)" \
+    && strip build/zonos3-batch
+
+# Collect ONLY the minimal CUDA shared libraries linked by zonos3-batch (libcuda.so.1 comes from host driver)
+RUN mkdir -p /cuda-libs \
+    && ldd build/zonos3-batch \
+    && cp -a /usr/local/cuda/lib64/libcudart.so.12* /usr/local/cuda/lib64/libcublas.so.12* /usr/local/cuda/lib64/libcublasLt.so.12* /cuda-libs/ \
+    && ls -lh /cuda-libs/
+
+# Ultra-slim Ubuntu 24.04 runtime image (~1.46 GB compressed)
+FROM ubuntu:24.04 AS runtime
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility \
+    LD_LIBRARY_PATH=/usr/local/lib/cuda
+
+WORKDIR /app
+COPY pyproject.toml README.md /app/
+COPY zonos3_audiobook /app/zonos3_audiobook
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 python3-pip ffmpeg ca-certificates libgomp1 \
+    && pip3 install --no-cache-dir --break-system-packages /app \
+    && apt-get purge -y --auto-remove python3-pip \
+    && rm -rf /var/lib/apt/lists/* /root/.cache \
+    && useradd -m -u 10001 worker \
+    && chown -R worker:worker /app
+
+COPY --from=builder /cuda-libs/ /usr/local/lib/cuda/
+RUN echo "/usr/local/lib/cuda" > /etc/ld.so.conf.d/cuda.conf && ldconfig
+
+# COPY --chown avoids duplicating the ~970 MB model layer in a separate RUN chown
+COPY --chown=worker:worker --from=builder /models/gguf /models/gguf
+COPY --from=builder /src/zonos3/servers/ggml/build/zonos3-batch /usr/local/bin/zonos3-batch
+
+USER worker
+
+ENTRYPOINT ["zonos3-audiobook"]

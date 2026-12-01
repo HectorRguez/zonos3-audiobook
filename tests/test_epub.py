@@ -1,0 +1,214 @@
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from zonos3_audiobook.epub import (
+    ensure_heading_punctuation,
+    extract_book,
+    filter_passages,
+    html_paragraphs,
+    normalize_spanish_dialogue,
+    split_paragraph,
+    validate_archive,
+)
+
+
+def archive(tmp_path, files):
+    path = tmp_path / 'book.epub'
+    with zipfile.ZipFile(path, 'w') as epub:
+        for name, text in files.items():
+            epub.writestr(name, text)
+    return path
+
+
+def fixture(tmp_path, name):
+    root = Path(__file__).parent / 'fixtures' / name
+    return archive(tmp_path, {str(p.relative_to(root)): p.read_bytes() for p in root.rglob('*') if p.is_file()})
+
+
+@pytest.mark.parametrize('name,title,chapters', [('epub2-book', 'Spanish Fixture', 1), ('epub3-book', 'Fixture Book', 2)])
+def test_epub_versions_resolve_encoded_paths_and_spine(tmp_path, name, title, chapters):
+    metadata, passages = extract_book(fixture(tmp_path, name))
+    assert metadata['title'] == title
+    assert len(metadata['chapters']) == chapters
+    assert passages[0]['chapter'] == 0
+    assert passages[-1]['chapter'] == chapters - 1
+    if chapters == 2:
+        assert metadata['chapters'][0]['title'] == 'The First Chapter'
+        assert metadata['chapters'][1]['title'] == 'The Second Chapter'
+        assert metadata['chapters'][1]['source'] == 'EPUB/text/chapter 2.xhtml'
+        assert passages[0]['text'] == 'The First Chapter.'
+        assert passages[3]['text'] == 'The Second Chapter.'
+    assert all(p['pause_ms'] == 1200 for i, p in enumerate(passages) if i + 1 == len(passages) or passages[i + 1]['chapter'] != p['chapter'])
+
+
+def test_semantic_cleanup_preserves_numbers_dialogue_and_notes():
+    html = '''<html><head><title>omit</title></head><body>
+    <nav><p>Índice</p></nav><div role="doc-toc">omit</div>
+    <h1>42</h1><p>—¿Vendrás mañana? —preguntó María.<a epub:type="noteref">1</a></p>
+    <p>—Sí. Traeré el manual teórico-\npráctico y el cuaderno azul.<span role="doc-pagebreak">23</span></p>
+    <div hidden><p>omit <span>nested</span></p></div><p aria-hidden="true">omit</p>
+    <p>co\u00adrazón\u200b &amp; café\u00a0con leche.</p>
+    <aside epub:type="footnote"><p>Contenido de la nota.<a role="doc-backlink">volver</a></p></aside>
+    <script>omit</script><style>omit</style></body></html>'''
+    assert html_paragraphs(html.encode()) == ['42', '—¿Vendrás mañana? —preguntó María.', '—Sí. Traeré el manual teórico-práctico y el cuaderno azul.', 'corazón & café con leche.', 'Contenido de la nota.']
+
+
+def minimal_files(chapter='<p>A mamá.</p>', href='short.xhtml'):
+    return {
+        'META-INF/container.xml': '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+        'book.opf': f'<package><metadata><title>Corto</title></metadata><manifest><item id="short" href="{href}" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="short" linear="no"/></spine></package>',
+        'short.xhtml': f'<html><body>{chapter}</body></html>',
+    }
+
+
+def test_short_and_nonlinear_spine_items_are_never_discarded(tmp_path):
+    metadata, passages = extract_book(archive(tmp_path, minimal_files('<h1>42</h1><p>A mamá.</p>')))
+    assert metadata['chapters'][0]['title'] == '42'
+    assert [p['text'] for p in passages] == ['42.', 'A mamá.']
+
+
+def test_image_alternative_text_is_read_but_hidden_images_are_not():
+    assert html_paragraphs(b'<div><img alt="CARTA" src="map.jpg"/></div><p>Texto <img alt="flor"/> final.</p><img hidden alt="omit"/>') == ['CARTA', 'Texto flor final.']
+
+
+def test_long_paragraphs_are_complete_and_bounded():
+    text = 'El Dr. García llegó a las 3.14. ¿Qué pasó después? ' * 160 + 'x' * 4000
+    chunks = list(split_paragraph(text))
+    assert all(0 < len(c) <= 1800 for c in chunks)
+    assert ''.join(''.join(c.split()) for c in chunks) == ''.join(text.split())
+
+
+@pytest.mark.parametrize('href', ['missing.xhtml', '../outside.xhtml', 'https://example.com/book.xhtml', '%2fetc/passwd'])
+def test_missing_or_external_spine_items_fail_the_whole_book(tmp_path, href):
+    with pytest.raises(ValueError):
+        extract_book(archive(tmp_path, minimal_files(href=href)))
+
+
+def test_entities_and_invalid_encoding_are_rejected(tmp_path):
+    files = minimal_files()
+    files['book.opf'] = '<!DOCTYPE package [<!ENTITY x SYSTEM "file:///etc/passwd">]><package>&x;</package>'
+    with pytest.raises(ValueError, match='XML'):
+        extract_book(archive(tmp_path, files))
+    with pytest.raises(ValueError, match='codificación'):
+        html_paragraphs(b'<p>\xff</p>')
+
+
+def test_duplicate_archive_paths_are_rejected(tmp_path):
+    path = archive(tmp_path, minimal_files())
+    with pytest.warns(UserWarning), zipfile.ZipFile(path, 'a') as epub:
+        epub.writestr('short.xhtml', '<p>replaced</p>')
+    with pytest.raises(ValueError, match='duplicados'):
+        validate_archive(path)
+
+
+@pytest.mark.parametrize('raw,expected', [
+    ('—Hola —dijo Juan—. ¿Cómo estás?', 'Hola, dijo Juan. ¿Cómo estás?'),
+    ('—Hola —dijo Juan—, ¿cómo estás?', 'Hola, dijo Juan, ¿cómo estás?'),
+    ('—Esto —dijo Juan— es increíble.', 'Esto, dijo Juan, es increíble.'),
+    ('—¿De verdad piensas subir? —le preguntó Clara.', '¿De verdad piensas subir? le preguntó Clara.'),
+    ('—¡Cuidado! —gritó Ana—. ¡Que cae!', '¡Cuidado! gritó Ana. ¡Que cae!'),
+    ('—No sé… —murmuró Pedro—. Quizá mañana.', 'No sé… murmuró Pedro. Quizá mañana.'),
+    ('—Hola, —dijo Juan.', 'Hola, dijo Juan.'),
+    ('—Si vienes —dijo ella—; avísame.', 'Si vienes, dijo ella; avísame.'),
+    ('—Dime —pidió ella—: ¿qué encontraste?', 'Dime, pidió ella: ¿qué encontraste?'),
+    ('— Hola — dijo Juan —. ¿Cómo estás?', 'Hola, dijo Juan. ¿Cómo estás?'),
+    ('–Buenos días –saludó Mateo–. ¿Cómo estás?', 'Buenos días, saludó Mateo. ¿Cómo estás?'),
+    ('―Solo media hora ―respondió Mateo―. Ayer encontré una carta.', 'Solo media hora, respondió Mateo. Ayer encontré una carta.'),
+    ('—Traeré el manual teórico-práctico de 1894–1912 —explicó María.', 'Traeré el manual teórico-práctico de 1894–1912, explicó María.'),
+    ('Su abuelo —un hombre callado— guardaba los mapas.', 'Su abuelo, un hombre callado, guardaba los mapas.'),
+    ('Su abuelo —un hombre callado—.', 'Su abuelo, un hombre callado.'),
+    ('Ella gritó: —¡A babor!', 'Ella gritó: ¡A babor!'),
+    # Must NOT mangle regular compound hyphens, numeric ranges, negative numbers, or English dashes:
+    ('El manual teórico-práctico sigue vigente.', 'El manual teórico-práctico sigue vigente.'),
+    ('For twenty-eight years he kept the ninety-six steps clean.', 'For twenty-eight years he kept the ninety-six steps clean.'),
+    ('The lighthouse—built in 1874—still stood.', 'The lighthouse—built in 1874—still stood.'),
+    ('Wait—what did you say?', 'Wait—what did you say?'),
+    ('The ship — a battered trawler — docked at dawn.', 'The ship — a battered trawler — docked at dawn.'),
+    ('The ship – a battered trawler – docked at dawn.', 'The ship – a battered trawler – docked at dawn.'),
+    ('Chapter 1 – Introduction', 'Chapter 1 – Introduction'),
+    ('Between 1894–1912 the temperature hit –5 degrees.', 'Between 1894–1912 the temperature hit –5 degrees.'),
+])
+def test_normalize_spanish_dialogue_boundaries_and_preserves_non_dialogue(raw, expected):
+    out = normalize_spanish_dialogue(raw)
+    assert out == expected
+    # Idempotent when applied twice
+    assert normalize_spanish_dialogue(out) == expected
+
+
+def test_heading_terminal_punctuation_and_clean_chapter_metadata(tmp_path):
+    files = {
+        'META-INF/container.xml': '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+        'book.opf': '''<package xmlns="http://www.idpf.org/opf" version="3.0">
+          <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <dc:title>Biblioteca</dc:title>
+            <dc:language>es</dc:language>
+          </metadata>
+          <manifest>
+            <item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
+            <item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/>
+          </manifest>
+          <spine><itemref idref="c1"/><itemref idref="c2"/></spine>
+        </package>''',
+        'c1.xhtml': '''<html><body>
+          <h1>La biblioteca</h1>
+          <p>Primera parte</p>
+          <p>—Hola —dijo Juan—. ¿Cómo estás?</p>
+          <p>En la noche oscura,</p>
+          <p>* * *</p>
+        </body></html>''',
+        'c2.xhtml': '''<html><body>
+          <h1>¿Quién llama?</h1>
+          <h2>Prólogo (1920)</h2>
+          <p>Todo estaba en silencio.</p>
+        </body></html>''',
+    }
+    metadata, passages = extract_book(archive(tmp_path, files))
+    # Raw clean chapter metadata without injected trailing periods
+    assert [c['title'] for c in metadata['chapters']] == ['La biblioteca', '¿Quién llama?']
+    # TTS passages receive terminal periods on bare headings & short heading-like blocks, not on commas/dividers
+    assert [p['text'] for p in passages] == [
+        'La biblioteca.',
+        'Primera parte.',
+        'Hola, dijo Juan. ¿Cómo estás?',
+        'En la noche oscura,',
+        '* * *',
+        '¿Quién llama?',
+        'Prólogo (1920).',
+        'Todo estaba en silencio.',
+    ]
+    # Stripping brackets from a heading keeps terminal punctuation
+    _, filtered = filter_passages(metadata, passages, selected_chapters=[1], skip_brackets=True)
+    assert [p['text'] for p in filtered] == ['¿Quién llama?', 'Prólogo.', 'Todo estaba en silencio.']
+
+
+def test_english_book_keeps_parenthetical_dashes_untouched(tmp_path):
+    files = {
+        'META-INF/container.xml': '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+        'book.opf': '''<package xmlns="http://www.idpf.org/opf" version="3.0">
+          <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <dc:title>English Novel</dc:title>
+            <dc:language>en-GB</dc:language>
+          </metadata>
+          <manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest>
+          <spine><itemref idref="c1"/></spine>
+        </package>''',
+        'c1.xhtml': '''<html><body>
+          <h1>The Lighthouse</h1>
+          <p>The lighthouse—built in 1874—still stood above the twenty-eight steps.</p>
+          <p>The ship – a battered trawler – docked at dawn.</p>
+        </body></html>''',
+    }
+    metadata, passages = extract_book(archive(tmp_path, files))
+    assert metadata['chapters'][0]['title'] == 'The Lighthouse'
+    assert [p['text'] for p in passages] == [
+        'The Lighthouse.',
+        'The lighthouse—built in 1874—still stood above the twenty-eight steps.',
+        'The ship – a battered trawler – docked at dawn.',
+    ]
+    assert ensure_heading_punctuation('Capítulo I.') == 'Capítulo I.'
+    assert ensure_heading_punctuation('Prólogo:') == 'Prólogo:'
+    assert ensure_heading_punctuation('¡Fuego!') == '¡Fuego!'
+    assert ensure_heading_punctuation('Continuará…') == 'Continuará…'
+

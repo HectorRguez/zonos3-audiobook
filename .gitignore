@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+books/
+*.m4b
+*.wav
+*.mp3
+*.gguf
+*.npy
+.DS_Store

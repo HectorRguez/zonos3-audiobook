@@ -1,0 +1,50 @@
+[
+  {
+    "id": "zonos3-rodrigo-es",
+    "alias": "rodrigo",
+    "label": "Rodrigo · Spanish",
+    "speaker": "default_87250baa043e5bba",
+    "voice_stem": "Spanish/Rodrigo_es_M_1",
+    "language": "es"
+  },
+  {
+    "id": "zonos3-ximena-es",
+    "alias": "ximena",
+    "label": "Ximena · Spanish",
+    "speaker": "default_43e790fc116fd62a",
+    "voice_stem": "Spanish/Ximena_es_F_1",
+    "language": "es"
+  },
+  {
+    "id": "zonos3-rupert-en",
+    "alias": "rupert",
+    "label": "Rupert · English (UK)",
+    "speaker": "default_3765f0d1140c05c0",
+    "voice_stem": "English/Rupert_en-British_M_1",
+    "language": "en_gb"
+  },
+  {
+    "id": "zonos3-imogen-en",
+    "alias": "imogen",
+    "label": "Imogen · English (UK)",
+    "speaker": "default_a50e14117d99181b",
+    "voice_stem": "English/Imogen_en-British_F_1",
+    "language": "en_gb"
+  },
+  {
+    "id": "zonos3-wyatt-en",
+    "alias": "wyatt",
+    "label": "Wyatt · English (US)",
+    "speaker": "default_wyatt_en_us",
+    "voice_stem": "English/Wyatt_en-American_M_1",
+    "language": "en_us"
+  },
+  {
+    "id": "zonos3-savannah-en",
+    "alias": "savannah",
+    "label": "Savannah · English (US)",
+    "speaker": "default_de4d191ca7574982",
+    "voice_stem": "English/Savannah_en-American_F_1",
+    "language": "en_us"
+  }
+]

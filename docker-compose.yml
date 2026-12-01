@@ -1,0 +1,16 @@
+services:
+  zonos3-audiobook:
+    build:
+      context: .
+      args:
+        # Change to 86-real for RTX 30xx, 80-real for A100, 90-real for H100, or "80;86;89;90"
+        CUDA_ARCH: ${CUDA_ARCH:-89-real}
+    volumes:
+      - ./books:/books
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
