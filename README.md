@@ -112,19 +112,21 @@ Running CPU encoding alongside GPU synthesis surfaced two sneaky contention trap
 
 ## Hardware & Cloud Economics
 
-Renting an **NVIDIA L4** on [RunPod](https://www.runpod.io/pricing) or [Modal](https://modal.com/pricing) costs 5×–7× less per hour than an **NVIDIA H100** running [SGLang-Omni](https://github.com/sgl-project/sglang-omni), delivering **1.8×–2.6× more audio per dollar** (~$0.03–$0.05 per 10-hour book) even comparing our full end-to-end M4B pipeline (~164× RT) against H100’s peak raw synthesis (457× RT):
+Measured end-to-end on full novels (EBU R128 mastering + chaptered M4B encode):
+- **NVIDIA L4** *(72 W, 8 vCPU)*: **~164× RT end-to-end** (6.1 h novel in 2.2 min · 167–182× RT synth · ~2.7 GiB VRAM)
+- **NVIDIA RTX 4090** *(RunPod, 10–12 vCPU)*: **260.5× RT end-to-end** (*The War of the Worlds*, 6.45 h novel in **89 s** · 284.9× RT synth · 2.89 GiB VRAM)
+
+Renting an **RTX 4090** or **L4** on [RunPod](https://www.runpod.io/pricing) or [Modal](https://modal.com/pricing) delivers **1.8×–5.8× more audio per dollar** than an **H100** running [SGLang-Omni](https://github.com/sgl-project/sglang-omni)—down to **~$0.013–$0.05 per 10-hour book**:
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-economics-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-economics-light.svg" />
-    <img alt="Audiobook hours generated per dollar on NVIDIA L4 versus NVIDIA H100 across RunPod and Modal" src="assets/charts/gpu-economics-light.svg" width="720" />
+    <img alt="Audiobook hours generated per dollar on RTX 4090, NVIDIA L4, and NVIDIA H100 across RunPod and Modal" src="assets/charts/gpu-economics-light.svg" width="720" />
   </picture>
 </p>
 
-<sub>GPU-only compute rates from [RunPod](https://www.runpod.io/pricing) and [Modal](https://modal.com/pricing). H100 uses Zyphra’s official peak synthesis (457× RT) before mastering/encoding; L4 uses measured end-to-end M4B speed (~164× RT).</sub>
-
-**Consumer RTX GPUs:** The L4 is a power-limited datacenter card (72 W, 300 GB/s, Ada `sm_89`). At **~2.7 GiB peak VRAM (`B=64`)**, the engine runs comfortably on any **8 GB+ desktop RTX GPU** (RTX 3060 / 4060 and up), and higher-bandwidth cards like an **RTX 3090 / 4080 / 4090** (717–1,008 GB/s) scale well past the L4’s 182× RT synthesis—leaving CPU core count for AAC encoding as the main ceiling.
+<sub>GPU-only compute rates from [RunPod](https://www.runpod.io/pricing) and [Modal](https://modal.com/pricing). H100 uses Zyphra’s official peak raw synthesis (457× RT) before mastering/encoding; L4 and RTX 4090 use measured end-to-end M4B speed. At **~2.9 GiB peak VRAM (`B=64`)**, the engine also runs comfortably on any **8 GB+ desktop RTX GPU** (RTX 3060 / 4060 and up).</sub>
 
 ## Quickstart
 
