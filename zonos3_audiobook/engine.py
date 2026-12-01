@@ -45,7 +45,9 @@ def resolve_voice(voice: str | dict, voices: dict[str, dict] | None = None) -> d
     alias_id = _VOICE_ALIASES.get(voice.strip().lower())
     if alias_id and alias_id in registry:
         return registry[alias_id]
-    raise ValueError(f'Voz no disponible: {voice}')
+    raise ValueError(f'Unknown voice: {voice}')
+
+
 SAMPLE_RATE = 44100
 MAX_PASSAGE_CHARS = 420
 MERGE_MIN_CHARS = 0
@@ -57,7 +59,6 @@ PARAGRAPH_PAUSE_MS = 950
 HEADING_PAUSE_MS = 1150
 SCENE_BREAK_PAUSE_MS = 1600
 CHAPTER_PAUSE_MS = 1800
-MAX_AUDIO_BYTES = 48 * 1024 * 1024
 MODEL_ID = 'Zyphra/ZONOS3-Mini@backbone-ptq+zac-keep2'
 TARGET_LUFS = -18.0
 TRUE_PEAK_LIMIT_DB = -2.5
@@ -75,23 +76,6 @@ SYNTH_RESERVED_VCPUS = 2.5
 # zonos3-batch host-sync policy. CUDA's default spin-wait burns ~1.8 extra vCPUs on an L4 (3.6 vs 1.8)
 # for ~2% speed; blocking sync leaves that CPU to the overlapped AAC encoders without tripping the quota.
 DEFAULT_CUDA_SYNC = 'blocking'
-CHECKPOINT_BUNDLE_INTERVAL_S = 20.0
-_BUNDLE_MEMBER_RE = re.compile(r'\d{6}\.wav')
-
-SAMPLE_TEXTS = {
-    'es': (
-        'Bienvenido a tu biblioteca de audiolibros. Convierte cualquier libro electrónico en un '
-        'audiolibro completo con capítulos, listo para escuchar sin conexión donde quieras.'
-    ),
-    'en_us': (
-        'Welcome to your audiobook library. Turn any EPUB book into a complete chaptered '
-        'audiobook, ready to download and listen offline anywhere you go.'
-    ),
-    'en_gb': (
-        'Welcome to your audiobook library. Turn any EPUB book into a complete chaptered '
-        'audiobook, ready to download and listen offline wherever you happen to be.'
-    ),
-}
 
 
 def atomic_write(path: Path, data: bytes):
@@ -1217,75 +1201,6 @@ def encode_m4b(
         raise
 
 
-class Zonos3Client:
-    """HTTP client talking to one local zonos3-server CUDA process (kept for unit test compatibility)."""
-
-    def __init__(self, base_url: str, *, client=None, sleep=time.sleep):
-        self.base_url = base_url.rstrip('/')
-        if client is None:
-            import httpx
-
-            client = httpx.Client(
-                base_url=self.base_url,
-                timeout=httpx.Timeout(180, connect=10),
-                follow_redirects=False,
-            )
-        self.client = client
-        self.sleep = sleep
-
-    def close(self):
-        self.client.close()
-
-    def wait_ready(self, timeout_s: float = 180.0):
-        import httpx
-
-        deadline = time.monotonic() + timeout_s
-        while time.monotonic() < deadline:
-            try:
-                r = self.client.get('/v2/health', timeout=5.0)
-                if r.status_code == 200:
-                    return
-            except httpx.HTTPError:
-                pass
-            self.sleep(0.5)
-        raise RuntimeError(f'zonos3-server en {self.base_url} no respondió a tiempo.')
-
-    def synthesize(self, text: str, voice: dict, seed: int) -> bytes:
-        import httpx
-
-        last_err = None
-        for attempt in range(3):
-            payload = {
-                'text': text,
-                'language': voice['language'],
-                'text_normalization': True,
-                'stream': False,
-                'format': 'wav',
-                'speaker_embedding_id': voice['speaker'],
-                'short_text': 'auto',
-                'seed': (seed + attempt * 7919) % 2_147_483_647,
-            }
-            try:
-                with self.client.stream('POST', '/v2/generate', json=payload) as resp:
-                    if resp.status_code == 200:
-                        audio = bytearray()
-                        for block in resp.iter_bytes():
-                            audio.extend(block)
-                            if len(audio) > MAX_AUDIO_BYTES:
-                                raise ValueError('La respuesta de ZONOS3 supera el límite de audio.')
-                        data = bytes(audio)
-                        validate_passage_audio(data, text)
-                        return data
-                    if resp.status_code in (400, 422):
-                        raise RuntimeError(f'ZONOS3 rechazó el fragmento (HTTP {resp.status_code}).')
-                    last_err = RuntimeError(f'ZONOS3 devolvió HTTP {resp.status_code}.')
-            except (httpx.HTTPError, ValueError) as exc:
-                last_err = exc
-            if attempt < 2:
-                self.sleep(1.5 * (attempt + 1))
-        raise RuntimeError(f'No se pudo sintetizar un fragmento con ZONOS3: {type(last_err).__name__}')
-
-
 class Zonos3BatchEngine:
     """Direct C++ continuous-batching CUDA engine (`zonos3-batch`) with zero HTTP/JSON-schema overhead."""
 
@@ -1456,7 +1371,6 @@ def synthesize_book(
     *,
     voices: dict[str, dict] | None = None,
     output_path: Path | None = None,
-    clients=None,
     batch_engine: Zonos3BatchEngine | None = None,
     selected_chapters=None,
     skip_brackets: bool = False,
@@ -1468,12 +1382,12 @@ def synthesize_book(
     pipelined_encode: bool | None = None,
 ):
     voice = resolve_voice(voice_id, voices=voices)
-    if batch_engine is None and not clients:
-        raise ValueError('Se requiere batch_engine o clients.')
+    if batch_engine is None:
+        batch_engine = Zonos3BatchEngine()
     ffmpeg = shutil.which(os.environ.get('AUDIOBOOK_FFMPEG', 'ffmpeg'))
     ffprobe = shutil.which(os.environ.get('AUDIOBOOK_FFPROBE', 'ffprobe'))
     if not ffmpeg or not ffprobe:
-        raise RuntimeError('FFmpeg y ffprobe son obligatorios en el worker.')
+        raise RuntimeError('ffmpeg and ffprobe are required on PATH.')
 
     work_dir.mkdir(parents=True, exist_ok=True)
     chunks_dir = work_dir / 'chunks'
@@ -1560,13 +1474,13 @@ def synthesize_book(
         cover_path=cover_path,
     )
     # Overlap mastering + AAC encoding with GPU synthesis: finished segments are encoded on CPU the
-    # GPU feeder leaves idle instead of after synthesis, while the L4 sits idle but billed.
-    overlap = bool(pipelined_encode and batch_engine is not None and pending)
+    # GPU feeder leaves idle instead of after synthesis, while the GPU sits idle.
+    overlap = bool(pipelined_encode and pending)
 
     try:
         if overlap:
             encoder.start(ready=[i for i, n in enumerate(frame_counts) if n is not None])
-        if pending and batch_engine is not None:
+        if pending:
             done_chunks = resumed
             done_chars = completed_chars
             last_report = 0.0
@@ -1637,59 +1551,8 @@ def synthesize_book(
                 encoder.abort()
                 return {'stopped': True, 'title': metadata['title'], 'engine': engine_stats}
 
-        elif pending:
-            lock = threading.Lock()
-            stop_flag = threading.Event()
-            last_report = [0.0]
-
-            def worker_task(worker_idx: int, indices: list[int]):
-                client = clients[worker_idx]
-                for index in indices:
-                    if stop_flag.is_set() or (should_stop and should_stop()):
-                        stop_flag.set()
-                        return
-                    passage = passages[index]
-                    seed = deterministic_seed(fingerprint, index)
-                    data = client.synthesize(passage['text'], voice, seed)
-                    frames = wav_frames(data)
-                    chunk_file = chunks_dir / f'{index:06d}.wav'
-                    atomic_write(chunk_file, data)
-                    sha = hashlib.sha256(data).hexdigest()
-                    if on_chunk_saved:
-                        on_chunk_saved(index, chunk_file)
-                    with lock:
-                        state['completed'][str(index)] = {'sha256': sha, 'frames': frames}
-                        frame_counts[index] = frames
-                        atomic_write(ckpt_path, (json.dumps(state) + '\n').encode())
-                        done_chunks = sum(n is not None for n in frame_counts)
-                        done_chars = sum(len(p['text']) for p, n in zip(passages, frame_counts) if n is not None)
-                        now = time.monotonic()
-                        if on_progress and (now - last_report[0] >= 1.5 or done_chunks == len(passages)):
-                            last_report[0] = now
-                            on_progress({
-                                'stage': 'speech',
-                                'title': metadata['title'],
-                                'chars': done_chars,
-                                'total_chars': total_chars,
-                                'chunks': done_chunks,
-                                'total_chunks': len(passages),
-                                'resumed_chunks': resumed,
-                                'elapsed_s': now - began,
-                            })
-
-            n_workers = min(len(clients), len(pending))
-            buckets = [pending[i::n_workers] for i in range(n_workers)]
-            with concurrent.futures.ThreadPoolExecutor(max_workers=n_workers) as executor:
-                futures = [executor.submit(worker_task, i, b) for i, b in enumerate(buckets)]
-                for fut in futures:
-                    fut.result()
-
-            if stop_flag.is_set():
-                encoder.abort()
-                return {'stopped': True, 'title': metadata['title']}
-
         if any(n is None for n in frame_counts):
-            raise RuntimeError('Quedan fragmentos del libro por generar.')
+            raise RuntimeError('Some book chunks were not generated.')
 
         if on_progress:
             on_progress({

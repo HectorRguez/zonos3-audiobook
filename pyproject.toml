@@ -14,8 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-http = ["httpx>=0.27"]
-dev = ["pytest>=8.0", "httpx>=0.27"]
+dev = ["pytest>=8.0"]
 
 [project.scripts]
 zonos3-audiobook = "zonos3_audiobook.cli:main"

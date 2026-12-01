@@ -1,15 +1,14 @@
 import array
+import hashlib
 import io
 import json
 import math
 import re
-import tarfile
 import subprocess
 import wave
 import zipfile
 from pathlib import Path
 
-import httpx
 import pytest
 
 from zonos3_audiobook import cli, engine as zw
@@ -142,50 +141,28 @@ def test_validate_passage_audio_checks_format_and_plausible_duration():
         zw.validate_passage_audio(buf.getvalue(), 'Hola.')
 
 
-def test_zonos3_client_retries_transient_and_anomalous_then_succeeds():
-    attempts = []
-    voice = zw.VOICES['zonos3-rodrigo-es']
-
-    def handle(request):
-        attempts.append(json.loads(request.content))
-        assert request.url.path == '/v2/generate'
-        if len(attempts) == 1:
-            return httpx.Response(503)
-        if len(attempts) == 2:
-            # Too short for 60 chars -> should retry with new seed
-            return httpx.Response(200, content=wav44(0.1))
-        return httpx.Response(200, content=wav44(3.5))
-
-    client = zw.Zonos3Client(
-        'http://127.0.0.1:1919',
-        client=httpx.Client(base_url='http://127.0.0.1:1919', transport=httpx.MockTransport(handle)),
-        sleep=lambda _: None,
-    )
-    out = client.synthesize('Texto suficientemente largo para activar la comprobación de duración.', voice, seed=100)
-    assert zw.wav_frames(out) == round(44100 * 3.5)
-    assert len(attempts) == 3
-    assert attempts[0]['language'] == 'es'
-    assert attempts[0]['speaker_embedding_id'] == voice['speaker']
-    assert attempts[0]['seed'] != attempts[1]['seed'] != attempts[2]['seed']
-
-
 def test_synthesize_book_parallel_resume_and_44khz_m4b(tmp_path):
-    fixture = Path(__file__).parent / 'fixtures/epub3-book'
-    epub = tmp_path / 'book.epub'
-    with zipfile.ZipFile(epub, 'w') as archive:
-        for path in fixture.rglob('*'):
-            if path.is_file():
-                archive.write(path, str(path.relative_to(fixture)))
-
+    epub = _zip_fixture_epub(tmp_path)
     calls = []
 
-    class FakeClient:
-        def synthesize(self, text, voice, seed):
-            calls.append(text)
-            return wav44(max(0.6, len(text) / 15.0))
+    class FakeBatchEngine:
+        def synthesize_batch(self, items, chunks_dir, *, voice=None, on_chunk=None, should_stop=None, order=None):
+            chunks_dir.mkdir(parents=True, exist_ok=True)
+            for item in items:
+                calls.append(item['text'])
+                data = wav44(max(0.6, len(item['text']) / 15.0))
+                (chunks_dir / f"{item['index']:06d}.wav").write_bytes(data)
+                if on_chunk:
+                    on_chunk({
+                        'event': 'chunk',
+                        'index': item['index'],
+                        'frames': zw.wav_frames(data),
+                        'sha256': hashlib.sha256(data).hexdigest(),
+                    })
+            return {'event': 'done', 'stopped': False}
 
     work = tmp_path / 'work'
-    res = zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', clients=[FakeClient(), FakeClient()])
+    res = zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', batch_engine=FakeBatchEngine(), pipelined_encode=False)
     assert not res['stopped']
     assert res['total_chunks'] >= 6
     m4b = work / 'audiobook.m4b'
@@ -202,7 +179,7 @@ def test_synthesize_book_parallel_resume_and_44khz_m4b(tmp_path):
     # Corrupt 1 chunk and resume: only 1 chunk should regenerate
     calls.clear()
     (work / 'chunks/000001.wav').write_bytes(b'corrupt')
-    res2 = zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', clients=[FakeClient()])
+    res2 = zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', batch_engine=FakeBatchEngine(), pipelined_encode=False)
     assert len(calls) == 1
     assert res2['resumed_chunks'] == res['total_chunks'] - 1
 
@@ -244,19 +221,31 @@ def test_cover_art_real_chapter_titles_and_bracket_stripping_in_m4b(tmp_path):
 
     seen = []
 
-    class FakeClient:
-        def synthesize(self, text, voice, seed):
-            seen.append(text)
-            return wav44(max(0.6, len(text) / 15.0))
+    class FakeBatchEngine:
+        def synthesize_batch(self, items, chunks_dir, *, voice=None, on_chunk=None, should_stop=None, order=None):
+            chunks_dir.mkdir(parents=True, exist_ok=True)
+            for item in sorted(items, key=lambda it: it['index']):
+                seen.append(item['text'])
+                data = wav44(max(0.6, len(item['text']) / 15.0))
+                (chunks_dir / f"{item['index']:06d}.wav").write_bytes(data)
+                if on_chunk:
+                    on_chunk({
+                        'event': 'chunk',
+                        'index': item['index'],
+                        'frames': zw.wav_frames(data),
+                        'sha256': hashlib.sha256(data).hexdigest(),
+                    })
+            return {'event': 'done', 'stopped': False}
 
     work = tmp_path / 'work'
     zw.synthesize_book(
         epub,
         work,
         'zonos3-rodrigo-es',
-        clients=[FakeClient()],
+        batch_engine=FakeBatchEngine(),
         selected_chapters=[1],
         skip_brackets=True,
+        pipelined_encode=False,
     )
     assert all('(omitir esto)' not in s for s in seen)
     info = json.loads(
@@ -387,12 +376,6 @@ def test_parallel_segmented_m4b_preserves_loudness_mastering_and_chapters(tmp_pa
     assert float(info['format']['duration']) == pytest.approx(dur, abs=0.5)
 
 
-def test_spanish_sample_text_uses_libro_electronico_instead_of_epub():
-    es_text = zw.SAMPLE_TEXTS['es']
-    assert 'libro electrónico' in es_text
-    assert 'EPUB' not in es_text
-
-
 def test_chunk_edge_trimming_cosine_fades_and_trailing_breath_cleanup():
     sr = zw.SAMPLE_RATE
     # 250 ms dead leading silence + 1.0s active speech (-18 dB) + 100ms soft final /s/ consonant (-34 dB)
@@ -500,13 +483,24 @@ def test_rechunk_normalizes_mistagged_spanish_epub_when_using_spanish_voice(tmp_
 
     seen = []
 
-    class FakeClient:
-        def synthesize(self, text, voice, seed):
-            seen.append(text)
-            return wav44(max(0.6, len(text) / 15.0))
+    class FakeBatchEngine:
+        def synthesize_batch(self, items, chunks_dir, *, voice=None, on_chunk=None, should_stop=None, order=None):
+            chunks_dir.mkdir(parents=True, exist_ok=True)
+            for item in sorted(items, key=lambda it: it['index']):
+                seen.append(item['text'])
+                data = wav44(max(0.6, len(item['text']) / 15.0))
+                (chunks_dir / f"{item['index']:06d}.wav").write_bytes(data)
+                if on_chunk:
+                    on_chunk({
+                        'event': 'chunk',
+                        'index': item['index'],
+                        'frames': zw.wav_frames(data),
+                        'sha256': hashlib.sha256(data).hexdigest(),
+                    })
+            return {'event': 'done', 'stopped': False}
 
     work = tmp_path / 'work'
-    zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', clients=[FakeClient()])
+    zw.synthesize_book(epub, work, 'zonos3-rodrigo-es', batch_engine=FakeBatchEngine(), pipelined_encode=False)
     assert seen == ['La biblioteca.', 'Hola, dijo Juan. ¿Cómo estás?']
     info = json.loads(
         subprocess.check_output(['ffprobe', '-v', 'error', '-show_chapters', '-of', 'json', str(work / 'audiobook.m4b')])
