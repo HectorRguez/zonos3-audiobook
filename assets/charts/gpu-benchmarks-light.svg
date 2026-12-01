@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 226" width="896" height="226" role="img" aria-label="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 results">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 220" width="896" height="220" role="img" aria-label="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 results">
   <title>Throughput across GPUs: NVIDIA L4, RTX 4090, and H100</title>
   <defs>
     <linearGradient id="z3-bench-peak" x1="0" y1="0" x2="1" y2="0">
@@ -18,16 +18,14 @@
   <rect x="224" y="68" width="154.3" height="12" rx="6" fill="#1f5f4a" />
   <text x="896" y="78" text-anchor="end" font-size="13" font-weight="800" fill="#1f5f4a">164× E2E · 182× synth</text>
   <text x="896" y="92" text-anchor="end" font-size="11" fill="#59636e">6.1 h novel in 2.2 min (~3.7 min / 10 h)</text>
-  <line x1="0" y1="108" x2="896" y2="108" stroke="#d1d9e0" stroke-width="1" />
-  <text x="0" y="132" font-size="13.5" font-weight="700" fill="#1f2328">NVIDIA RTX 4090</text>
-  <text x="0" y="148" font-size="11.5" fill="#59636e">450 W · 1,008 GB/s · 2.9 GiB VRAM</text>
-  <rect x="224" y="126" width="245.1" height="12" rx="6" fill="url(#z3-bench-peak)" />
-  <text x="896" y="136" text-anchor="end" font-size="13" font-weight="800" fill="#1f5f4a">260× E2E · 285× synth</text>
-  <text x="896" y="150" text-anchor="end" font-size="11" fill="#59636e">6.45 h novel in 89 s (~2.3 min / 10 h)</text>
-  <line x1="0" y1="166" x2="896" y2="166" stroke="#d1d9e0" stroke-width="1" />
-  <text x="0" y="190" font-size="13.5" font-weight="700" fill="#59636e">NVIDIA H100 SXM5</text>
-  <text x="0" y="206" font-size="11.5" fill="#59636e">700 W · 3,350 GB/s</text>
-  <rect x="224" y="184" width="430.0" height="12" rx="6" fill="#c5cdd6" />
-  <text x="896" y="194" text-anchor="end" font-size="13" font-weight="700" fill="#59636e">457× synth peak*</text>
-  <text x="896" y="208" text-anchor="end" font-size="11" fill="#59636e">Official Zyphra benchmark</text>
+  <text x="0" y="130" font-size="13.5" font-weight="700" fill="#1f2328">NVIDIA RTX 4090</text>
+  <text x="0" y="146" font-size="11.5" fill="#59636e">450 W · 1,008 GB/s · 2.9 GiB VRAM</text>
+  <rect x="224" y="124" width="245.1" height="12" rx="6" fill="url(#z3-bench-peak)" />
+  <text x="896" y="134" text-anchor="end" font-size="13" font-weight="800" fill="#1f5f4a">260× E2E · 285× synth</text>
+  <text x="896" y="148" text-anchor="end" font-size="11" fill="#59636e">6.45 h novel in 89 s (~2.3 min / 10 h)</text>
+  <text x="0" y="186" font-size="13.5" font-weight="700" fill="#59636e">NVIDIA H100 SXM5</text>
+  <text x="0" y="202" font-size="11.5" fill="#59636e">700 W · 3,350 GB/s</text>
+  <rect x="224" y="180" width="430.0" height="12" rx="6" fill="#c5cdd6" />
+  <text x="896" y="190" text-anchor="end" font-size="13" font-weight="700" fill="#59636e">457× synth peak*</text>
+  <text x="896" y="204" text-anchor="end" font-size="11" fill="#59636e">Official Zyphra benchmark</text>
 </svg>
