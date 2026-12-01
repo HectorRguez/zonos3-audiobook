@@ -2,7 +2,7 @@
 
 All measurements below were collected directly on a single **NVIDIA L4** (24 GB GDDR6, 300 GB/s, 72 W TDP, 16 GiB RAM, scale-to-zero containers).
 
-> **Baseline transparency:** Our baseline is upstream [Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)'s official C++/ggml HTTP server (`servers/ggml`, running 2 workers on one L4), which achieves **10.4× RT synthesis** and **6.7× RT end-to-end** with single-threaded FFmpeg encoding. Upstream also provides an **SGLang-Omni** backend built for always-on H100/H200 streaming clusters. `zonos3-audiobook` targets the opposite workload: zero-PyTorch, small-container (~1.46 GB), maximum whole-book throughput on a single L4 / RTX GPU.
+> **Baseline transparency:** Our baseline is upstream [Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)'s official C++/ggml HTTP server (`servers/ggml`, running 2 workers on one L4), which achieves **10.4× RT synthesis** and **6.7× RT end-to-end** with single-threaded FFmpeg encoding. Upstream also provides an **SGLang-Omni** backend built for always-on H100/H200 streaming clusters (reported up to ~457× RT peak synthesis on a 700 W / 3,350 GB/s H100). `zonos3-audiobook` targets the opposite workload: zero-PyTorch, small-container (~1.46 GB), maximum whole-book throughput on a single L4 / RTX GPU (~167–182× RT synthesis and ~164× RT end-to-end on a 72 W / 300 GB/s L4).
 
 ---
 

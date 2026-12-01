@@ -6,7 +6,7 @@ Built for offline whole-book throughput on a single NVIDIA GPU with **zero PyTor
 
 On a single **NVIDIA L4 (24 GB, 72 W TDP, 8 vCPU)**, `zonos3-audiobook` pushes finished end-to-end M4B generation from **6.7× to ~164× real-time** — turning a **6.1-hour novel into a mastered chaptered `.m4b` in ~2.2 minutes** (~3.5–4 minutes for a 10-hour novel).
 
-> **Note on the baseline:** The 6.7× RT end-to-end (10.4× RT synthesis) baseline is upstream `Zyphra/ZONOS3-Mini`'s official C++/ggml HTTP server (`servers/ggml`, 2 workers on one L4). Upstream also ships an [SGLang-Omni](https://github.com/Zyphra/ZONOS3-Mini) backend targeting always-on H100/H200 streaming fleets; `zonos3-audiobook` targets the opposite regime — minimal-footprint, zero-PyTorch, single-GPU offline audiobook generation on L4 / RTX GPUs.
+> **Note on the baseline & SGLang-Omni:** The 6.7× RT end-to-end (10.4× RT synthesis) baseline is upstream `Zyphra/ZONOS3-Mini`'s official C++/ggml HTTP server (`servers/ggml`, 2 workers on one L4). Upstream also ships an [SGLang-Omni](https://github.com/Zyphra/ZONOS3-Mini) backend targeting always-on H100/H200 clusters (reported up to ~457× RT synthesis on a 700 W / 3,350 GB/s H100); `zonos3-audiobook` targets the opposite regime — minimal-footprint, zero-PyTorch (~1.46 GB image), single-GPU offline EPUB→M4B generation, hitting **167×–182× RT synthesis (~164× RT E2E)** on a 72 W / 300 GB/s NVIDIA L4.
 
 ---
 
