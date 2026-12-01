@@ -110,23 +110,19 @@ Running CPU encoding alongside GPU synthesis surfaced two sneaky contention trap
   </picture>
 </p>
 
-## Hardware & Cloud Economics
+## Hardware Benchmarks
 
-Measured end-to-end on full novels (EBU R128 mastering + chaptered M4B encode):
-- **NVIDIA L4** *(72 W, 8 vCPU)*: **~164× RT end-to-end** (6.1 h novel in 2.2 min · 167–182× RT synth · ~2.7 GiB VRAM)
-- **NVIDIA RTX 4090** *(RunPod, 10–12 vCPU)*: **260.5× RT end-to-end** (*The War of the Worlds*, 6.45 h novel in **89 s** · 284.9× RT synth · 2.89 GiB VRAM)
-
-Renting an **RTX 4090** or **L4** on [RunPod](https://www.runpod.io/pricing) or [Modal](https://modal.com/pricing) delivers **1.8×–5.8× more audio per dollar** than an **H100** running [SGLang-Omni](https://github.com/sgl-project/sglang-omni)—down to **~$0.013–$0.05 per 10-hour book**:
+Measured end-to-end on full novels (boot, continuous-batch synthesis at `B=64`, book-wide EBU R128 mastering, and chaptered M4B encode):
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-economics-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-economics-light.svg" />
-    <img alt="Audiobook hours generated per dollar on RTX 4090, NVIDIA L4, and NVIDIA H100 across RunPod and Modal" src="assets/charts/gpu-economics-light.svg" width="720" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-benchmarks-light.svg" />
+    <img alt="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 SGLang-Omni results" src="assets/charts/gpu-benchmarks-light.svg" width="720" />
   </picture>
 </p>
 
-<sub>GPU-only compute rates from [RunPod](https://www.runpod.io/pricing) and [Modal](https://modal.com/pricing). H100 uses Zyphra’s official peak raw synthesis (457× RT) before mastering/encoding; L4 and RTX 4090 use measured end-to-end M4B speed. At **~2.9 GiB peak VRAM (`B=64`)**, the engine also runs comfortably on any **8 GB+ desktop RTX GPU** (RTX 3060 / 4060 and up).</sub>
+<sub>*H100 figure reflects Zyphra’s published peak raw synthesis throughput with [SGLang-Omni](https://github.com/sgl-project/sglang-omni) before mastering or M4B encoding. At **~2.7–2.9 GiB peak VRAM (`B=64`)**, `zonos3-audiobook` fits comfortably on any **8 GB+ consumer RTX GPU** (RTX 3060 / 4060 and up); on fast GPUs like an RTX 4090, CPU core count for parallel AAC encoding (~8–12 vCPU) keeps post-synthesis wait under 10 s.</sub>
 
 ## Quickstart
 
