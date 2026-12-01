@@ -10,10 +10,13 @@ High-throughput **EPUB → chaptered M4B** audiobook engine built on [Zyphra/ZON
   </picture>
 </p>
 
-**Audio samples:**
+**Rupert (English UK)** — *The Canterville Ghost* · [Full 1h 10m M4B](https://audioepub.com/en/audiobook/the-canterville-ghost)
 
-- **Rupert (English UK)** — *The Canterville Ghost* · [▷ `0:25` MP3](assets/samples/canterville_ghost_rupert.mp3) · [Full 1h 10m M4B](https://audioepub.com/en/audiobook/the-canterville-ghost)
-- **Savannah (English US)** — *The Gift of the Magi* · [▷ `0:28` MP3](assets/samples/gift_of_the_magi_savannah.mp3) · [Full 1h 11m M4B](https://audioepub.com/en/audiobook/the-gift-of-the-magi)
+https://github.com/user-attachments/assets/a9814dab-cdd2-4031-bfd2-f1fa3c78db7f
+
+**Savannah (English US)** — *The Gift of the Magi* · [Full 1h 11m M4B](https://audioepub.com/en/audiobook/the-gift-of-the-magi)
+
+https://github.com/user-attachments/assets/ae047d1e-77d6-4c1c-abfa-a8a4b70a79f0
 
 ## From 7× to 164× Real-Time: End-to-End ZONOS3-Mini on a Single L4
 
