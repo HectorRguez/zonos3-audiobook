@@ -9,6 +9,7 @@ books/
 *.m4b
 *.wav
 *.mp3
+!assets/samples/*.mp3
 *.gguf
 *.npy
 .DS_Store

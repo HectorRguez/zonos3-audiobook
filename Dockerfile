@@ -13,7 +13,7 @@ ARG ZONOS3_COMMIT=a50e14117d99181ba7f28047b451ba03ba1a09a9
 ENV DEBIAN_FRONTEND=noninteractive
 RUN rm -f /etc/apt/sources.list.d/cuda*.list /etc/apt/sources.list.d/nvidia*.list \
     && apt-get update && apt-get install -y --no-install-recommends \
-    git cmake ninja-build build-essential curl ca-certificates pkg-config libssl-dev python3 python3-pip \
+    git cmake build-essential curl ca-certificates pkg-config libssl-dev python3 python3-pip \
     && rm -rf /var/lib/apt/lists/*
 
 # Rust toolchain for third_party/zyphra-textnorm
@@ -37,11 +37,11 @@ RUN pip3 install --no-cache-dir --break-system-packages "huggingface_hub>=0.25" 
 # Apply continuous-batching, GPU iRFFT, GPU Radix Top-K, and F16 ZAC patch + prepack tool
 COPY cpp/optimize.patch /src/optimize.patch
 COPY cpp/zonos3-prepack.cpp /src/zonos3/servers/ggml/src/zonos3-prepack.cpp
-RUN cd /src/zonos3 && git apply /src/optimize.patch && touch servers/ggml/src/zonos3-batch.cpp
+RUN cd /src/zonos3 && git apply /src/optimize.patch && touch servers/ggml/src/zonos3-prepack.cpp servers/ggml/src/zonos3-batch.cpp
 
 # Build ggml-cuda, zyphra-textnorm, core lib, and prepack tool
 WORKDIR /src/zonos3/servers/ggml
-RUN cmake -B build -G Ninja \
+RUN cmake -B build \
       -DCMAKE_BUILD_TYPE=Release \
       -DZONOS3_BATCH_ONLY=ON \
       -DBUILD_SHARED_LIBS=OFF \
@@ -63,7 +63,8 @@ RUN mkdir -p /models/gguf/voices/English \
 
 # Build lean zonos3-batch driver (isolated layer for fast incremental rebuilds)
 COPY cpp/zonos3-batch.cpp /src/zonos3/servers/ggml/src/zonos3-batch.cpp
-RUN cmake --build build --target zonos3-batch -j"$(nproc)" \
+RUN touch /src/zonos3/servers/ggml/src/zonos3-batch.cpp \
+    && cmake --build build --target zonos3-batch -j"$(nproc)" \
     && strip build/zonos3-batch
 
 # Collect ONLY the minimal CUDA shared libraries linked by zonos3-batch (libcuda.so.1 comes from host driver)
