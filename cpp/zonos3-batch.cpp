@@ -243,6 +243,10 @@ struct PassageJob {
     uint32_t base_seed = 0;
     int attempt = 0;
     size_t trimmed_chars = 0;
+    bool has_best_take = false;
+    double best_audio_s = 0.0;
+    int best_eos_frame = -1;
+    std::vector<int32_t> best_codes;
 
     zonos3_prompt prompt;
     std::vector<float> idf; // [n_rows * W]
@@ -283,11 +287,11 @@ size_t utf8_trimmed_chars(const std::string & s) {
     return cp;
 }
 
-bool duration_plausible(double seconds, size_t trimmed_chars) {
+bool duration_plausible(double seconds, size_t spoken_chars) {
     if (seconds <= 0.0) return false;
-    if (trimmed_chars >= 25) {
-        const double min_s = std::max(0.35, (double) trimmed_chars / 48.0);
-        const double max_s = std::max(12.0, (double) trimmed_chars / 3.0);
+    if (spoken_chars >= 25) {
+        const double min_s = std::max(0.35, (double) spoken_chars / 48.0);
+        const double max_s = std::max(16.0, (double) spoken_chars / 2.5);
         if (seconds < min_s || seconds > max_s) return false;
     }
     return true;
@@ -867,22 +871,40 @@ int main(int argc, char ** argv) {
             const int audio_frames = E - pj.prompt.prefill_frames;
             const double audio_s = (double) audio_frames / ZONOS3_FRAME_RATE;
 
-            if (!duration_plausible(audio_s, pj.trimmed_chars)) {
+            const size_t spoken_chars = std::max(pj.trimmed_chars, utf8_trimmed_chars(pj.norm_text));
+            if (audio_s > 0.0 && (!pj.has_best_take || audio_s < pj.best_audio_s)) {
+                pj.has_best_take = true;
+                pj.best_audio_s = audio_s;
+                pj.best_eos_frame = as.eos_frame;
+                pj.best_codes = as.codes;
+            }
+
+            if (!duration_plausible(audio_s, spoken_chars)) {
                 if (pj.attempt < 2) {
                     ++pj.attempt;
                     ++retries;
                     fprintf(stderr, "zonos3-batch: chunk %d anomalous duration (%.2fs for %zu chars); retry %d/2\n",
-                            pj.index, audio_s, pj.trimmed_chars, pj.attempt);
+                            pj.index, audio_s, spoken_chars, pj.attempt);
                     pending.push_front(as.job_id);
                     slots[i].reset();
                     continue;
                 }
-                fprintf(stderr, "zonos3-batch: chunk %d failed duration check after 3 attempts (%.2fs for %zu chars)\n",
-                        pj.index, audio_s, pj.trimmed_chars);
-                backbone_failed = true;
-                slots[i].reset();
-                break;
+                if (pj.has_best_take) {
+                    fprintf(stderr, "zonos3-batch: chunk %d kept best take after 3 attempts (%.2fs for %zu chars)\n",
+                            pj.index, pj.best_audio_s, spoken_chars);
+                    as.codes = std::move(pj.best_codes);
+                    as.eos_frame = pj.best_eos_frame;
+                    pj.has_best_take = false;
+                } else {
+                    fprintf(stderr, "zonos3-batch: chunk %d failed duration check after 3 attempts (%.2fs for %zu chars)\n",
+                            pj.index, audio_s, spoken_chars);
+                    backbone_failed = true;
+                    slots[i].reset();
+                    break;
+                }
             }
+            pj.best_codes.clear();
+            pj.best_codes.shrink_to_fit();
 
             ZacWork work;
             work.job_id = as.job_id;
