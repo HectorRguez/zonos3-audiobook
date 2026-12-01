@@ -73,8 +73,12 @@ RUN mkdir -p /cuda-libs \
     && cp -a /usr/local/cuda/lib64/libcudart.so.12* /usr/local/cuda/lib64/libcublas.so.12* /usr/local/cuda/lib64/libcublasLt.so.12* /cuda-libs/ \
     && ls -lh /cuda-libs/
 
-# Ultra-slim Ubuntu 24.04 runtime image (~1.46 GB compressed)
+# Ultra-slim Ubuntu 24.04 runtime image (~1.5 GB compressed)
 FROM ubuntu:24.04 AS runtime
+
+LABEL org.opencontainers.image.source="https://github.com/HectorRguez/zonos3-audiobook" \
+      org.opencontainers.image.description="Fast offline EPUB-to-M4B audiobook generator powered by Zyphra ZONOS3-Mini" \
+      org.opencontainers.image.licenses="Apache-2.0"
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
