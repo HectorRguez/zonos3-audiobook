@@ -2,7 +2,6 @@
   <title>Continuous batching timeline comparing serial, fixed batches, and continuous batching</title>
   <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
   <text x="0" y="20" font-size="13.5" font-weight="600" fill="#e6edf3">One passage at a time</text>
-  <text x="896" y="20" text-anchor="end" font-size="13.5" font-weight="700" fill="#e6edf3">42 steps</text>
   <rect x="0.0" y="28" width="61.3" height="20" rx="4" fill="#1f6f54" />
   <text x="30.7" y="41.8" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">1</text>
   <rect x="63.9" y="28" width="189.4" height="20" rx="4" fill="#2c8a69" />
@@ -20,7 +19,6 @@
   <rect x="789.3" y="28" width="104.1" height="20" rx="4" fill="#2c8a69" />
   <text x="841.3" y="41.8" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">8</text>
   <text x="0" y="72" font-size="13.5" font-weight="600" fill="#e6edf3">Fixed batches</text>
-  <text x="896" y="72" text-anchor="end" font-size="13.5" font-weight="700" fill="#e6edf3">16 steps</text>
   <rect x="0.0" y="80" width="61.3" height="20" rx="4" fill="#1f6f54" />
   <text x="30.7" y="93.8" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">1</text>
   <rect x="63.9" y="80" width="125.4" height="20" rx="4" fill="#ea7b59" fill-opacity="0.16" stroke="#ea7b59" stroke-width="1" stroke-dasharray="3,2" />
@@ -48,7 +46,6 @@
   <text x="244.1" y="165.8" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">8</text>
   <rect x="298.6" y="152" width="40.1" height="20" rx="4" fill="#ea7b59" fill-opacity="0.16" stroke="#ea7b59" stroke-width="1" stroke-dasharray="3,2" />
   <text x="0" y="196" font-size="13.5" font-weight="600" fill="#e6edf3">Continuous batching</text>
-  <text x="896" y="196" text-anchor="end" font-size="13.5" font-weight="700" fill="#3fb984">11 steps</text>
   <rect x="0.0" y="204" width="61.3" height="20" rx="4" fill="#1f6f54" />
   <text x="30.7" y="217.8" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">1</text>
   <rect x="63.9" y="204" width="82.7" height="20" rx="4" fill="#2c8a69" />
