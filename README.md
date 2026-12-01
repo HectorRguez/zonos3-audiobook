@@ -11,7 +11,7 @@ Audiobooks want the opposite: maximum end-to-end throughput. On a single NVIDIA 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/hero-metrics-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/hero-metrics-light.svg" />
-    <img alt="Key metrics: 164x end-to-end on L4 and 260x on RTX 4090, ~2.9 GiB peak VRAM (fits 8 GB RTX), Pure C++ and CUDA with zero PyTorch" src="assets/charts/hero-metrics-light.svg" width="100%" />
+    <img alt="Key metrics: 164x end-to-end on L4 and 260x on RTX 4090, ~2.9 GiB peak VRAM (fits 8 GB RTX), C++ and CUDA with zero PyTorch" src="assets/charts/hero-metrics-light.svg" width="100%" />
   </picture>
 </p>
 
