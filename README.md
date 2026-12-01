@@ -5,15 +5,19 @@
 
 The upstream server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. An [SGLang-Omni](https://github.com/sgl-project/sglang-omni) backend targeting H100/H200 clusters at up to ~457× RT raw synthesis.
 
-Audiobooks want the opposite: maximum end-to-end throughput. On a single NVIDIA L4, we pushed generation from **6.7× to ~164× real-time** on a 72 W L4 in ~2.7 GiB VRAM.
+Audiobooks want the opposite: maximum end-to-end throughput.
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/hero-metrics-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/hero-metrics-light.svg" />
-    <img alt="Key metrics: 164x end-to-end on L4 and 260x on RTX 4090, ~2.9 GiB peak VRAM (fits 8 GB RTX), C++ and CUDA with zero PyTorch" src="assets/charts/hero-metrics-light.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-benchmarks-light.svg" />
+    <img alt="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 results" src="assets/charts/gpu-benchmarks-light.svg" width="100%" />
   </picture>
 </p>
+
+<sub>*H100 figure reflects Zyphra’s published peak raw synthesis throughput with [SGLang-Omni](https://github.com/sgl-project/sglang-omni) before mastering or M4B encoding.</sub>
+
+
 
 https://github.com/user-attachments/assets/a9814dab-cdd2-4031-bfd2-f1fa3c78db7f
 
@@ -99,28 +103,6 @@ Running CPU encoding alongside GPU synthesis surfaced two sneaky contention trap
     <img alt="6.1-hour novel wall time dropping from 286s to 134s" src="assets/charts/novel-6h-light.svg" width="720" />
   </picture>
 </p>
-
-### End-to-end speed, step by step
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/e2e-waterfall-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/e2e-waterfall-light.svg" />
-    <img alt="End-to-end speed progression from 6.7x to 164x real-time" src="assets/charts/e2e-waterfall-light.svg" width="720" />
-  </picture>
-</p>
-
-## Hardware Benchmarks
-
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-benchmarks-light.svg" />
-    <img alt="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 results" src="assets/charts/gpu-benchmarks-light.svg" width="100%" />
-  </picture>
-</p>
-
-<sub>*H100 figure reflects Zyphra’s published peak raw synthesis throughput with [SGLang-Omni](https://github.com/sgl-project/sglang-omni) before mastering or M4B encoding.</sub>
 
 ## Quickstart
 
