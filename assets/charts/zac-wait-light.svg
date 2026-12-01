@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 156" width="720" height="156" role="img" aria-label="ZAC codec wait time dropping from 13.3s to 0.12s">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 156" width="896" height="156" role="img" aria-label="ZAC codec wait time dropping from 13.3s to 0.12s">
   <title>ZAC codec wait time dropping from 13.3s to 0.12s</title>
   <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
-  <text x="16" y="20" font-size="12.5" font-weight="600" fill="#59636e">ZAC codec wait</text>
-  <text x="16" y="48" font-size="13.5" font-weight="500" fill="#1f2328">1 stream</text>
-  <rect x="160" y="39" width="460.0" height="10" rx="5" fill="#c25536" />
-  <text x="704" y="48" text-anchor="end" font-size="13.5" font-weight="700" fill="#1f2328">13.3 s</text>
-  <text x="16" y="78" font-size="13.5" font-weight="500" fill="#1f2328">2 streams</text>
-  <rect x="160" y="69" width="191.0" height="10" rx="5" fill="#c28c2c" />
-  <text x="704" y="78" text-anchor="end" font-size="13.5" font-weight="700" fill="#1f2328">5.5 s</text>
-  <text x="16" y="108" font-size="13.5" font-weight="500" fill="#1f2328">4 streams</text>
-  <rect x="160" y="99" width="83.0" height="10" rx="5" fill="#c28c2c" />
-  <text x="704" y="108" text-anchor="end" font-size="13.5" font-weight="700" fill="#1f2328">2.4 s</text>
-  <text x="16" y="138" font-size="13.5" font-weight="500" fill="#1f2328">4 + GPU iSTFT</text>
-  <rect x="160" y="129" width="10.0" height="10" rx="5" fill="#1f5f4a" />
-  <text x="704" y="138" text-anchor="end" font-size="13.5" font-weight="700" fill="#1f5f4a">0.12 s</text>
+  <text x="0" y="20" font-size="12.5" font-weight="600" fill="#59636e">ZAC codec wait</text>
+  <text x="0" y="48" font-size="13.5" font-weight="500" fill="#1f2328">1 stream</text>
+  <rect x="144" y="39" width="668.0" height="10" rx="5" fill="#c25536" />
+  <text x="896" y="48" text-anchor="end" font-size="13.5" font-weight="700" fill="#1f2328">13.3 s</text>
+  <text x="0" y="78" font-size="13.5" font-weight="500" fill="#1f2328">2 streams</text>
+  <rect x="144" y="69" width="277.4" height="10" rx="5" fill="#c28c2c" />
+  <text x="896" y="78" text-anchor="end" font-size="13.5" font-weight="700" fill="#1f2328">5.5 s</text>
+  <text x="0" y="108" font-size="13.5" font-weight="500" fill="#1f2328">4 streams</text>
+  <rect x="144" y="99" width="120.5" height="10" rx="5" fill="#c28c2c" />
+  <text x="896" y="108" text-anchor="end" font-size="13.5" font-weight="700" fill="#1f2328">2.4 s</text>
+  <text x="0" y="138" font-size="13.5" font-weight="500" fill="#1f2328">4 + GPU iSTFT</text>
+  <rect x="144" y="129" width="10.0" height="10" rx="5" fill="#1f5f4a" />
+  <text x="896" y="138" text-anchor="end" font-size="13.5" font-weight="700" fill="#1f5f4a">0.12 s</text>
 </svg>

@@ -30,11 +30,11 @@ To generate one tiny slice of audio, the GPU has to read the model’s entire we
 
 Ordinary batching breaks down on books because paragraphs vary wildly in length—a short line of dialogue finishes while long paragraphs are still running, leaving finished slots idle. With [continuous batching](https://www.usenix.org/conference/osdi22/presentation/yu), our C++ `zonos3-batch` engine keeps a rolling pool of 64 active slots: the instant any passage finishes, its slot is immediately refilled with the next waiting paragraph. Scheduling longer passages first lets short lines neatly backfill the tail.
 
-<p align="center">
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/batching-timeline-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/batching-timeline-light.svg" />
-    <img alt="Continuous batching timeline comparing serial, fixed batches, and continuous batching" src="assets/charts/batching-timeline-light.svg" width="720" />
+    <img alt="Continuous batching timeline comparing serial, fixed batches, and continuous batching" src="assets/charts/batching-timeline-light.svg" width="100%" />
   </picture>
 </p>
 
@@ -46,11 +46,11 @@ ZONOS3-Mini creates speech in two stages: first the language model predicts comp
 
 We gave ZAC four dedicated [CUDA streams](https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#streams) so finished passages decode alongside the next batch, captured the decoder work into [CUDA Graphs](https://developer.nvidia.com/blog/cuda-graphs/) to eliminate launch overhead, and moved the inverse FFT and overlap-add directly onto the GPU. Codec wait time dropped from **13.3 s to 0.12 s**, lifting synthesis to **123.1× RT**.
 
-<p align="center">
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/zac-wait-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/zac-wait-light.svg" />
-    <img alt="ZAC codec wait time dropping from 13.3s to 0.12s" src="assets/charts/zac-wait-light.svg" width="720" />
+    <img alt="ZAC codec wait time dropping from 13.3s to 0.12s" src="assets/charts/zac-wait-light.svg" width="100%" />
   </picture>
 </p>
 
@@ -60,11 +60,11 @@ At every decode step, the model scores every possible audio token across all 64 
 
 We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sort) kernel. Instead of shipping every token score to the host, GPU threads narrow each slot’s vocabulary a few bits at a time in parallel until only a small candidate shortlist remains—sized with enough headroom above the repetition window to keep penalties mathematically identical—then copy just that shortlist to the CPU for the final random draw. Sampling ran **4.6× faster**, pushing synthesis to **152.0×–167.5× RT** on our test book—and up to **182× RT** on full novels.
 
-<p align="center">
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/synth-breakdown-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/synth-breakdown-light.svg" />
-    <img alt="Synthesis time breakdown across CPU and GPU iSTFT and Top-K" src="assets/charts/synth-breakdown-light.svg" width="720" />
+    <img alt="Synthesis time breakdown across CPU and GPU iSTFT and Top-K" src="assets/charts/synth-breakdown-light.svg" width="100%" />
   </picture>
 </p>
 
@@ -72,11 +72,11 @@ We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sor
 
 An 11-point chunk-size sweep overturned the usual advice to merge passages big. Long chunks create fewer items to fill the 64-slot batch, leave GPU slots idle waiting on long stragglers, and grow each slot’s KV cache—cutting throughput by 20%. Splitting at sentence boundaries around 350–450 characters kept the batch full, sped up synthesis, and gave consistent pause rhythm across sentences, paragraphs, and chapters.
 
-<p align="center">
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/chunk-curve-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/chunk-curve-light.svg" />
-    <img alt="Synthesis speed versus max chunk characters peaking at 350 to 450 characters" src="assets/charts/chunk-curve-light.svg" width="720" />
+    <img alt="Synthesis speed versus max chunk characters peaking at 350 to 450 characters" src="assets/charts/chunk-curve-light.svg" width="100%" />
   </picture>
 </p>
 
@@ -84,11 +84,11 @@ An 11-point chunk-size sweep overturned the usual advice to merge passages big. 
 
 Once GPU synthesis fell below 10 seconds on our test book, single-threaded FFmpeg AAC encoding became 65% of total job time. Splitting at silence boundaries across CPU cores and remuxing losslessly into an M4B cut encoding **4.4×**—leaving room for breath and edge trimming, smooth fades, and book-wide [EBU R128](https://tech.ebu.ch/publications/r128) loudness mastering so every chapter plays at one steady, natural volume without pumping silence.
 
-<p align="center">
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/job-14m-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/job-14m-light.svg" />
-    <img alt="14-minute test book wall time dropping from 43.2s to 12.0s" src="assets/charts/job-14m-light.svg" width="720" />
+    <img alt="14-minute test book wall time dropping from 43.2s to 12.0s" src="assets/charts/job-14m-light.svg" width="100%" />
   </picture>
 </p>
 
@@ -96,11 +96,11 @@ Even with 4-core encoding, a full 6.1-hour novel exposed one last serial bottlen
 
 Running CPU encoding alongside GPU synthesis surfaced two sneaky contention traps. First, CUDA’s default spin-wait kept CPU cores busy waiting on the GPU; switching to [blocking sync](https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__DEVICE.html) freed half the engine’s CPU load. Second, exceeding a container’s real [cgroup CPU quota](https://docs.kernel.org/admin-guide/cgroup-v2.html) stalls every thread—including the one feeding the GPU. Reading the real quota and stepping the worker to 8 vCPU let 83 of 93 segments finish encoding during synthesis, cutting post-synthesis wait from **160 s to 14 s** and more than doubling end-to-end speed from **76.8× to ~164× RT**.
 
-<p align="center">
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/novel-6h-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/novel-6h-light.svg" />
-    <img alt="6.1-hour novel wall time dropping from 286s to 134s" src="assets/charts/novel-6h-light.svg" width="720" />
+    <img alt="6.1-hour novel wall time dropping from 286s to 134s" src="assets/charts/novel-6h-light.svg" width="100%" />
   </picture>
 </p>
 

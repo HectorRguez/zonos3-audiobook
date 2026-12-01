@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 202" width="720" height="202" role="img" aria-label="End-to-end speed progression from 6.7x to 164x real-time">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 202" width="896" height="202" role="img" aria-label="End-to-end speed progression from 6.7x to 164x real-time">
   <title>End-to-end speed progression from 6.7x to 164x real-time</title>
   <defs>
     <linearGradient id="z3-peak" x1="0" y1="0" x2="1" y2="0">
@@ -8,20 +8,20 @@
     </linearGradient>
   </defs>
   <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
-  <text x="16" y="20" font-size="12.5" font-weight="600" fill="#9198a1">End-to-end speed, step by step (real-time multiplier)</text>
-  <text x="16" y="50" font-size="13.5" font-weight="600" fill="#e6edf3">Upstream ZONOS3-Mini</text>
-  <rect x="274" y="40" width="14.3" height="12" rx="6" fill="#ea7b59" />
-  <text x="704" y="50" text-anchor="end" font-size="14" font-weight="800" fill="#ea7b59">6.7×</text>
-  <text x="16" y="82" font-size="13.5" font-weight="600" fill="#e6edf3">1. Continuous CUDA batching</text>
-  <rect x="274" y="72" width="41.4" height="12" rx="6" fill="#3fb984" />
-  <text x="704" y="82" text-anchor="end" font-size="14" font-weight="800" fill="#e6edf3">19.4×</text>
-  <text x="16" y="114" font-size="13.5" font-weight="600" fill="#e6edf3">2 + 5. GPU iSTFT &amp; parallel AAC</text>
-  <rect x="274" y="104" width="111.8" height="12" rx="6" fill="#3fb984" />
-  <text x="704" y="114" text-anchor="end" font-size="14" font-weight="800" fill="#e6edf3">52.4×</text>
-  <text x="16" y="146" font-size="13.5" font-weight="600" fill="#e6edf3">3. GPU Radix Top-K sampling</text>
-  <rect x="274" y="136" width="147.2" height="12" rx="6" fill="#3fb984" />
-  <text x="704" y="146" text-anchor="end" font-size="14" font-weight="800" fill="#e6edf3">69.0×</text>
-  <text x="16" y="178" font-size="13.5" font-weight="600" fill="#e6edf3">5. Overlapped encode (8 vCPU)</text>
-  <rect x="274" y="168" width="350.0" height="12" rx="6" fill="url(#z3-peak)" />
-  <text x="704" y="178" text-anchor="end" font-size="14" font-weight="800" fill="#3fb984">~164×</text>
+  <text x="0" y="20" font-size="12.5" font-weight="600" fill="#9198a1">End-to-end speed, step by step (real-time multiplier)</text>
+  <text x="0" y="50" font-size="13.5" font-weight="600" fill="#e6edf3">Upstream ZONOS3-Mini</text>
+  <rect x="258" y="40" width="22.8" height="12" rx="6" fill="#ea7b59" />
+  <text x="896" y="50" text-anchor="end" font-size="14" font-weight="800" fill="#ea7b59">6.7×</text>
+  <text x="0" y="82" font-size="13.5" font-weight="600" fill="#e6edf3">1. Continuous CUDA batching</text>
+  <rect x="258" y="72" width="66.0" height="12" rx="6" fill="#3fb984" />
+  <text x="896" y="82" text-anchor="end" font-size="14" font-weight="800" fill="#e6edf3">19.4×</text>
+  <text x="0" y="114" font-size="13.5" font-weight="600" fill="#e6edf3">2 + 5. GPU iSTFT &amp; parallel AAC</text>
+  <rect x="258" y="104" width="178.2" height="12" rx="6" fill="#3fb984" />
+  <text x="896" y="114" text-anchor="end" font-size="14" font-weight="800" fill="#e6edf3">52.4×</text>
+  <text x="0" y="146" font-size="13.5" font-weight="600" fill="#e6edf3">3. GPU Radix Top-K sampling</text>
+  <rect x="258" y="136" width="234.7" height="12" rx="6" fill="#3fb984" />
+  <text x="896" y="146" text-anchor="end" font-size="14" font-weight="800" fill="#e6edf3">69.0×</text>
+  <text x="0" y="178" font-size="13.5" font-weight="600" fill="#e6edf3">5. Overlapped encode (8 vCPU)</text>
+  <rect x="258" y="168" width="558.0" height="12" rx="6" fill="url(#z3-peak)" />
+  <text x="896" y="178" text-anchor="end" font-size="14" font-weight="800" fill="#3fb984">~164×</text>
 </svg>
