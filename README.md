@@ -7,11 +7,11 @@ The upstream server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)
 
 Audiobooks want the opposite: maximum end-to-end throughput. On a single NVIDIA L4, we pushed generation from **6.7× to ~164× real-time** on a 72 W L4 in ~2.7 GiB VRAM.
 
-<p align="center">
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/hero-metrics-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/hero-metrics-light.svg" />
-    <img alt="Key metrics on 1x NVIDIA L4: ~164x RT end-to-end (182x synth), ~2.7 GiB peak VRAM (fits 8 GB RTX), ~1.46 GB zero-PyTorch image" src="assets/charts/hero-metrics-light.svg" width="720" />
+    <img alt="Key metrics: 164x end-to-end on L4 and 260x on RTX 4090, ~2.9 GiB peak VRAM (fits 8 GB RTX), ~1.46 GB zero-PyTorch image" src="assets/charts/hero-metrics-light.svg" width="100%" />
   </picture>
 </p>
 
@@ -114,11 +114,11 @@ Running CPU encoding alongside GPU synthesis surfaced two sneaky contention trap
 
 Measured end-to-end on full novels (boot, continuous-batch synthesis at `B=64`, book-wide EBU R128 mastering, and chaptered M4B encode):
 
-<p align="center">
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-benchmarks-light.svg" />
-    <img alt="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 SGLang-Omni results" src="assets/charts/gpu-benchmarks-light.svg" width="720" />
+    <img alt="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 results" src="assets/charts/gpu-benchmarks-light.svg" width="100%" />
   </picture>
 </p>
 
