@@ -122,8 +122,6 @@ Running CPU encoding alongside GPU synthesis surfaced two sneaky contention trap
   </picture>
 </p>
 
----
-
 ## Hardware & Cloud Economics
 
 Renting an **NVIDIA L4** on [RunPod](https://www.runpod.io/pricing) or [Modal](https://modal.com/pricing) costs 5×–7× less per hour than an **NVIDIA H100** running [SGLang-Omni](https://github.com/sgl-project/sglang-omni), delivering **1.8×–2.6× more audio per dollar** (~$0.03–$0.05 per 10-hour book) even comparing our full end-to-end M4B pipeline (~164× RT) against H100’s peak raw synthesis (457× RT):
@@ -139,8 +137,6 @@ Renting an **NVIDIA L4** on [RunPod](https://www.runpod.io/pricing) or [Modal](h
 <sub>GPU-only compute rates from [RunPod](https://www.runpod.io/pricing) and [Modal](https://modal.com/pricing). H100 uses Zyphra’s official peak synthesis (457× RT) before mastering/encoding; L4 uses measured end-to-end M4B speed (~164× RT).</sub>
 
 **Consumer RTX GPUs:** The L4 is a power-limited datacenter card (72 W, 300 GB/s, Ada `sm_89`). At **~2.7 GiB peak VRAM (`B=64`)**, the engine runs comfortably on any **8 GB+ desktop RTX GPU** (RTX 3060 / 4060 and up), and higher-bandwidth cards like an **RTX 3090 / 4080 / 4090** (717–1,008 GB/s) scale well past the L4’s 182× RT synthesis—leaving CPU core count for AAC encoding as the main ceiling.
-
----
 
 ## Quickstart
 
@@ -161,17 +157,6 @@ docker run --rm --gpus all -v "$(pwd)/books:/books" \
 - **Resumable runs:** add `--work-dir /books/work` to checkpoint chunks across restarts.
 - **Local Python tests** (Python 3.10+ & `ffmpeg`, only `defusedxml` at runtime): `pip install -e ".[dev]" && pytest -q` · see [docs/preprocessing.md](docs/preprocessing.md).
 
-## Upstream & References
-
-- Model & official runtimes: [Zyphra/ZONOS3-Mini (GitHub)](https://github.com/Zyphra/ZONOS3-Mini) · [Zyphra/ZONOS3-Mini (Hugging Face)](https://huggingface.co/Zyphra/ZONOS3-Mini)
-- Datacenter H100/H200 serving backend: [sgl-project/sglang-omni](https://github.com/sgl-project/sglang-omni)
-- CUDA tensor/quantization kernels: [ggml-org/llama.cpp (`ggml-cuda`)](https://github.com/ggml-org/llama.cpp/tree/master/ggml/src/ggml-cuda)
-
-## License
-
-Apache License 2.0 — see [LICENSE](LICENSE). Built on [Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini) (Apache 2.0).
-
----
 
 ## Live demo
 
