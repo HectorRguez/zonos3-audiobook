@@ -116,11 +116,9 @@ Running CPU encoding alongside GPU synthesis surfaced two sneaky contention trap
 
 ---
 
-## Cloud GPU Economics: L4 vs. H100 (Modal & RunPod)
+## Hardware & Cloud Economics
 
-If you don’t have a local NVIDIA GPU—or want bursty, pay-per-second audiobook rendering—deploying this container on an **NVIDIA L4** via [RunPod](https://www.runpod.io/pricing) or [Modal](https://modal.com/pricing) is dramatically cheaper per book than renting an **NVIDIA H100** running [SGLang-Omni](https://github.com/sgl-project/sglang-omni).
-
-An H100 SXM5 has 11× the memory bandwidth (3,350 vs. 300 GB/s), draws ~10× the power (700 W vs. 72 W), and costs **5×–7× more per hour**, yet peaks around **~2.5×–2.7×** higher raw synthesis throughput (457× vs. 167–182× RT). Even comparing our **full end-to-end mastered M4B speed (~164× RT)** against H100’s **peak synthesis-only number (457× RT)**, an L4 delivers **1.8×–2.6× more audio per dollar**—about **$0.03–$0.05 for a full 10-hour novel**:
+Renting an **NVIDIA L4** on [RunPod](https://www.runpod.io/pricing) or [Modal](https://modal.com/pricing) costs 5×–7× less per hour than an **NVIDIA H100** running [SGLang-Omni](https://github.com/sgl-project/sglang-omni), delivering **1.8×–2.6× more audio per dollar** (~$0.03–$0.05 per 10-hour book) even comparing our full end-to-end M4B pipeline (~164× RT) against H100’s peak raw synthesis (457× RT):
 
 <p align="center">
   <picture>
@@ -130,15 +128,9 @@ An H100 SXM5 has 11× the memory bandwidth (3,350 vs. 300 GB/s), draws ~10× the
   </picture>
 </p>
 
-<sub>H100 figures use Zyphra’s official peak raw synthesis throughput (457× RT) before mastering, AAC encoding, or container cold starts; GPU-only compute rates from [RunPod](https://www.runpod.io/pricing) and [Modal](https://modal.com/pricing). Because `zonos3-audiobook` has no PyTorch runtime and ships as a ~1.46 GB image, serverless cold starts are also much smaller and faster to pull.</sub>
+<sub>GPU-only compute rates from [RunPod](https://www.runpod.io/pricing) and [Modal](https://modal.com/pricing). H100 uses Zyphra’s official peak synthesis (457× RT) before mastering/encoding; L4 uses measured end-to-end M4B speed (~164× RT).</sub>
 
-### Running locally on consumer RTX GPUs
-
-Everything above was measured on a power-limited datacenter **NVIDIA L4** (72 W, 300 GB/s memory bandwidth, Ada Lovelace `sm_89`). Because peak VRAM is only **~2.7 GiB at `B=64`**, the engine fits comfortably even on **8 GB consumer GPUs** (RTX 3060 / 4060)—and higher-tier desktop RTX cards bring significantly more memory bandwidth and power headroom than an L4:
-
-- **RTX 3060 (360 GB/s) / RTX 4060 (272 GB/s):** Same ballpark as the L4, running `B=64` easily inside 8–12 GB VRAM.
-- **RTX 3070 / 4070 (448–504 GB/s):** 1.5–1.7× the L4’s memory bandwidth with 3× the power budget.
-- **RTX 3090 / 4080 / 4090 (717–1,008 GB/s):** Same Ada `sm_89` silicon family on RTX 40xx with **2.4–3.4× the memory bandwidth** and 4–6× the TDP—expect synthesis to run well past the L4’s 182× RT, at which point your **CPU core count** (for parallel AAC encoding) becomes the end-to-end ceiling.
+**Consumer RTX GPUs:** The L4 is a power-limited datacenter card (72 W, 300 GB/s, Ada `sm_89`). At **~2.7 GiB peak VRAM (`B=64`)**, the engine runs comfortably on any **8 GB+ desktop RTX GPU** (RTX 3060 / 4060 and up), and higher-bandwidth cards like an **RTX 3090 / 4080 / 4090** (717–1,008 GB/s) scale well past the L4’s 182× RT synthesis—leaving CPU core count for AAC encoding as the main ceiling.
 
 ---
 
