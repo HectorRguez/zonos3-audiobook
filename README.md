@@ -10,11 +10,7 @@ High-throughput **EPUB → chaptered M4B** audiobook engine built on [Zyphra/ZON
   </picture>
 </p>
 
-**Rupert (English UK)** — *The Canterville Ghost*
-
 https://github.com/user-attachments/assets/a9814dab-cdd2-4031-bfd2-f1fa3c78db7f
-
-**Savannah (English US)** — *The Gift of the Magi*
 
 https://github.com/user-attachments/assets/ae047d1e-77d6-4c1c-abfa-a8a4b70a79f0
 
