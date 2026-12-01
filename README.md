@@ -14,7 +14,7 @@ High-throughput **EPUB → chaptered M4B** audiobook engine built on [Zyphra/ZON
 
 [Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini) ([Hugging Face](https://huggingface.co/Zyphra/ZONOS3-Mini)) scores the highest among open voice models on ZTTS2-Eval with a compact architecture (~886M total / ~100M active MoE parameters) small enough to run comfortably on a single GPU.
 
-The upstream C++/ggml server (`servers/ggml` in [Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. An [SGLang-Omni](https://github.com/sgl-project/sglang-omni) backend targeting H100/H200 clusters at up to ~457× RT raw synthesis.
+The upstream server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. An [SGLang-Omni](https://github.com/sgl-project/sglang-omni) backend targeting H100/H200 clusters at up to ~457× RT raw synthesis.
 
 Audiobooks want the opposite: maximum end-to-end throughput. On a single NVIDIA L4, we pushed generation from **6.7× to ~164× real-time** on a 72 W L4 in ~2.7 GiB VRAM.
 
