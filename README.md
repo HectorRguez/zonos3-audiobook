@@ -9,9 +9,9 @@ Audiobooks want the opposite: maximum end-to-end throughput. We built this to po
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-benchmarks-light.svg" />
-    <img alt="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 results" src="assets/charts/gpu-benchmarks-light.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg?v=2" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-benchmarks-light.svg?v=2" />
+    <img alt="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 results" src="assets/charts/gpu-benchmarks-light.svg?v=2" width="100%" />
   </picture>
 </p>
 
@@ -32,9 +32,9 @@ Ordinary batching breaks down on books because paragraphs vary wildly in lengthâ
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/batching-timeline-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/batching-timeline-light.svg" />
-    <img alt="Continuous batching timeline comparing serial, fixed batches, and continuous batching" src="assets/charts/batching-timeline-light.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/batching-timeline-dark.svg?v=2" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/batching-timeline-light.svg?v=2" />
+    <img alt="Continuous batching timeline comparing serial, fixed batches, and continuous batching" src="assets/charts/batching-timeline-light.svg?v=2" width="100%" />
   </picture>
 </p>
 
@@ -48,9 +48,9 @@ We gave ZAC four dedicated [CUDA streams](https://docs.nvidia.com/cuda/cuda-c-pr
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/zac-wait-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/zac-wait-light.svg" />
-    <img alt="ZAC codec wait time dropping from 13.3s to 0.12s" src="assets/charts/zac-wait-light.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/zac-wait-dark.svg?v=2" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/zac-wait-light.svg?v=2" />
+    <img alt="ZAC codec wait time dropping from 13.3s to 0.12s" src="assets/charts/zac-wait-light.svg?v=2" width="100%" />
   </picture>
 </p>
 
@@ -62,9 +62,9 @@ We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sor
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/synth-breakdown-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/synth-breakdown-light.svg" />
-    <img alt="Synthesis time breakdown across CPU and GPU iSTFT and Top-K" src="assets/charts/synth-breakdown-light.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/synth-breakdown-dark.svg?v=2" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/synth-breakdown-light.svg?v=2" />
+    <img alt="Synthesis time breakdown across CPU and GPU iSTFT and Top-K" src="assets/charts/synth-breakdown-light.svg?v=2" width="100%" />
   </picture>
 </p>
 
@@ -74,9 +74,9 @@ An 11-point chunk-size sweep overturned the usual advice to merge passages big. 
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/chunk-curve-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/chunk-curve-light.svg" />
-    <img alt="Synthesis speed versus max chunk characters peaking at 350 to 450 characters" src="assets/charts/chunk-curve-light.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/chunk-curve-dark.svg?v=2" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/chunk-curve-light.svg?v=2" />
+    <img alt="Synthesis speed versus max chunk characters peaking at 350 to 450 characters" src="assets/charts/chunk-curve-light.svg?v=2" width="100%" />
   </picture>
 </p>
 
@@ -86,9 +86,9 @@ Once GPU synthesis fell below 10 seconds on our test book, single-threaded FFmpe
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/job-14m-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/job-14m-light.svg" />
-    <img alt="14-minute test book wall time dropping from 43.2s to 12.0s" src="assets/charts/job-14m-light.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/job-14m-dark.svg?v=2" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/job-14m-light.svg?v=2" />
+    <img alt="14-minute test book wall time dropping from 43.2s to 12.0s" src="assets/charts/job-14m-light.svg?v=2" width="100%" />
   </picture>
 </p>
 
@@ -98,9 +98,9 @@ Running CPU encoding alongside GPU synthesis surfaced two sneaky contention trap
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/novel-6h-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/novel-6h-light.svg" />
-    <img alt="6.1-hour novel wall time dropping from 286s to 134s" src="assets/charts/novel-6h-light.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/novel-6h-dark.svg?v=2" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/novel-6h-light.svg?v=2" />
+    <img alt="6.1-hour novel wall time dropping from 286s to 134s" src="assets/charts/novel-6h-light.svg?v=2" width="100%" />
   </picture>
 </p>
 
