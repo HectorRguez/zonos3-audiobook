@@ -3,6 +3,8 @@
 
 [Zyphra/ZONOS3-Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) scores the highest among open voice models on ZTTS2-Eval with 886M total parameters and a MoE architecture that fits on a single GPU.
 
+The ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) server is built to minimize time-to-first-audio for live speech. The best open-source solutions like [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but they are not optimized for ZONOS3-Mini on NVIDIA GPUs.
+
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-benchmarks-dark.svg?v=3" />
@@ -10,10 +12,6 @@
     <img alt="End-to-end ZONOS3-Mini audiobook throughput on NVIDIA L4 comparing ebook2audiobook, Zyphra ZONOS3-Mini, and zonos3-audiobook" src="assets/gpu-benchmarks-light.svg?v=3" width="100%" />
   </picture>
 </p>
-
-The ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) server is built to minimize time-to-first-audio for live speech. The best open-source solutions like [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but they are not specifically optimized for ZONOS3-Mini on NVIDIA GPUs.
-
-If I am renting a power-efficient GPU like an L4 and paying by the minute, I want maximum throughput.
 
 ### 1. Continuous CUDA batching
 
