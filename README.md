@@ -60,15 +60,7 @@ We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sor
 
 Once GPU synthesis time fell dramatically, single-threaded FFmpeg AAC encoding became 65% of total job time. Splitting at silence boundaries across 8 CPU cores cut encoding **4.4×**.
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/job-14m-dark.svg?v=2" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/job-14m-light.svg?v=2" />
-    <img alt="14-minute test book wall time dropping from 43.2s to 12.0s" src="assets/charts/job-14m-light.svg?v=2" width="100%" />
-  </picture>
-</p>
-
-Even with 8-core encoding, a full 6.1-hour novel exposed one last serial bottleneck: the L4 finished synthesis but sat completely idle for 160 seconds while the CPU encoded the M4B. Instead of waiting for synthesis to finish, we synthesize a small sample first so the EBU R128 gain is known early, and AAC-encode each completed segment on spare CPU cores while the GPU keeps generating at `B=64`.
+Finally the last sequential bottleneck was that the L4 finished synthesis but sat completely idle while the CPU encoded the M4B. Instead of waiting for synthesis to finish, we synthesize a small sample first so the gain is known early, and AAC-encode each completed segment on spare CPU cores while the GPU keeps generating at `B=64`.
 
 <p>
   <picture>
