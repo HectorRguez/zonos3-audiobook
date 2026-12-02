@@ -41,7 +41,7 @@ We moved the inverse FFT and overlap-add directly onto the GPU and assigned four
 
 At every decode step, the model scores every possible audio token across all 64 active slots. Always picking the single highest-scoring token can get the model stuck in loops, so the decoder instead picks one of the top-k tokens at random while penalizing recent repeats. The baseline server copies the entire score table off the GPU and runs `std::nth_element` on the CPU. When running the GPU with 64 slots and a the codec running on the GPU, the per-step copy and CPU filter grew into over a third of total synthesis time.
 
-We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sort) kernel. Instead of moving the 4,098 token scores to the CPU, the GPU threads select a small candidate shortlist with 192 samples, enough headroom to keep the outputs virtually identical (the repetition window contains the last 96 samples).
+We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sort) kernel. Instead of moving the 40,980 scores to the CPU, the GPU threads select a small candidate shortlist with the top 192 samples from each codebook, enough headroom to keep the outputs virtually identical (the repetition window contains the last 96 samples).
 
 <p>
   <picture>
