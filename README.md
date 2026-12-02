@@ -3,7 +3,7 @@
 
 [Zyphra/ZONOS3-Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) scores the highest among open voice models on ZTTS2-Eval with 886M total parameters and a MoE architecture that fits on a single GPU.
 
-The ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) server is built to minimize time-to-first-audio for live speech. The best open-source solutions like [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but they are not optimized for ZONOS3-Mini on NVIDIA GPUs.
+The official server is built to minimize time-to-first-audio for live speech. [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) can handle pretty much any combination of model, hardware, and language, but it is also slow when running ZONOS3-Mini on NVIDIA GPUs.
 
 <p>
   <picture>
