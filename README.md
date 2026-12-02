@@ -15,10 +15,6 @@ If I am renting a power-efficient GPU like an L4 and paying by the minute, I wan
   </picture>
 </p>
 
-<sub>*H100 figure reflects Zyphra’s published peak raw synthesis throughput with [SGLang-Omni](https://github.com/sgl-project/sglang-omni) before mastering or M4B encoding.</sub>
-
-
-
 https://github.com/user-attachments/assets/a9814dab-cdd2-4031-bfd2-f1fa3c78db7f
 
 https://github.com/user-attachments/assets/ae047d1e-77d6-4c1c-abfa-a8a4b70a79f0
