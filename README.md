@@ -3,10 +3,6 @@
 
 [Zyphra/ZONOS3-Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) scores the highest among open voice models on ZTTS2-Eval with 886M total parameters and a MoE architecture that fits on a single GPU.
 
-The baseline server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. The best open-source solutions like [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but it is not particularly well optimized for this particular model on NVIDIA GPUs.
-
-If I am renting a power-efficient GPU like an L4 and paying by the minute, I want maximum throughput.
-
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg?v=3" />
@@ -15,10 +11,9 @@ If I am renting a power-efficient GPU like an L4 and paying by the minute, I wan
   </picture>
 </p>
 
-https://github.com/user-attachments/assets/a9814dab-cdd2-4031-bfd2-f1fa3c78db7f
+The baseline server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. The best open-source solutions like [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but it is not particularly well optimized for this particular model on NVIDIA GPUs.
 
-https://github.com/user-attachments/assets/ae047d1e-77d6-4c1c-abfa-a8a4b70a79f0
-
+If I am renting a power-efficient GPU like an L4 and paying by the minute, I want maximum throughput.
 
 ### 1. Continuous CUDA batching
 
@@ -81,3 +76,7 @@ docker run --rm --gpus all -v "$(pwd)/books:/books" \
 
 - **Bundled voices:** `rupert` (English UK) and `savannah` (English US) — or pass `--voice-codes /books/voice.codes.npy --language en_us` (or `--voice-embedding`) for any custom speaker file.
 - **Resumable runs:** add `--work-dir /books/work` to checkpoint chunks across restarts.
+
+https://github.com/user-attachments/assets/a9814dab-cdd2-4031-bfd2-f1fa3c78db7f
+
+https://github.com/user-attachments/assets/ae047d1e-77d6-4c1c-abfa-a8a4b70a79f0
