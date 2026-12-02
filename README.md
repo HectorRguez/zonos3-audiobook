@@ -42,19 +42,11 @@ ZONOS3-Mini creates speech in two stages: first the language model predicts comp
 
 We moved the inverse FFT and overlap-add directly onto the GPU and assigned four dedicated streams so finished passages decode alongside the next batch on the same GPU. Codec wait time dropped from **13.3 s to 0.12 s**.
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/zac-wait-dark.svg?v=2" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/zac-wait-light.svg?v=2" />
-    <img alt="ZAC codec wait time dropping from 13.3s to 0.12s" src="assets/charts/zac-wait-light.svg?v=2" width="100%" />
-  </picture>
-</p>
-
 ### 3. GPU Radix Top-K sampling
 
-At every decode step, the model scores every possible audio token across all 64 active slots. Always picking the single highest-scoring token sounds flat and easily gets stuck in loops, so the decoder instead filters down to a shortlist of the highest-scoring tokens, penalizes recent repeats, and draws one at random ([top-k / nucleus sampling](https://arxiv.org/abs/1904.09751)). Upstream’s GGML server copies the entire score table off the GPU and runs `std::nth_element` on the CPU—negligible at batch size 1, but at 64 slots once ZAC stopped stalling, that per-step copy and CPU filter quietly grew into over a third of total synthesis time.
+At every decode step, the model scores every possible audio token across all 64 active slots. Always picking the single highest-scoring token can get the model stuck in loops, so the decoder instead picks one of the top-k tokens at random while penalizing recent repeats. The baseline server copies the entire score table off the GPU and runs `std::nth_element` on the CPU. When running the GPU with 64 slots and a the codec running on the GPU, the per-step copy and CPU filter grew into over a third of total synthesis time.
 
-We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sort) kernel. Instead of shipping every token score to the host, GPU threads narrow each slot’s vocabulary a few bits at a time in parallel until only a small candidate shortlist remains—sized with enough headroom above the repetition window to keep penalties mathematically identical—then copy just that shortlist to the CPU for the final random draw. Sampling ran **4.6× faster**, pushing synthesis to **152.0×–167.5× RT** on our test book—and up to **182× RT** on full novels.
+We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sort) kernel. Instead of moving the 40,980 token scores to the CPU, the GPU threads select a small candidate shortlist with 192 samples, enough headroom to keep the outputs virtually identical. Sampling ran **4.6× faster**, pushing synthesis to **152.0×–167.5× RT**.
 
 <p>
   <picture>
@@ -64,21 +56,9 @@ We replaced it with a GPU [radix-select](https://en.wikipedia.org/wiki/Radix_sor
   </picture>
 </p>
 
-### 4. Shorter sentence chunks
+### 4. Parallel, overlapped M4B encoding
 
-An 11-point chunk-size sweep overturned the usual advice to merge passages big. Long chunks create fewer items to fill the 64-slot batch, leave GPU slots idle waiting on long stragglers, and grow each slot’s KV cache—cutting throughput by 20%. Splitting at sentence boundaries around 350–450 characters kept the batch full, sped up synthesis, and gave consistent pause rhythm across sentences, paragraphs, and chapters.
-
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/chunk-curve-dark.svg?v=2" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/chunk-curve-light.svg?v=2" />
-    <img alt="Synthesis speed versus max chunk characters peaking at 350 to 450 characters" src="assets/charts/chunk-curve-light.svg?v=2" width="100%" />
-  </picture>
-</p>
-
-### 5. Parallel, overlapped M4B encoding
-
-Once GPU synthesis fell below 10 seconds on our test book, single-threaded FFmpeg AAC encoding became 65% of total job time. Splitting at silence boundaries across CPU cores and remuxing losslessly into an M4B cut encoding **4.4×**—leaving room for breath and edge trimming, smooth fades, and book-wide [EBU R128](https://tech.ebu.ch/publications/r128) loudness mastering so every chapter plays at one steady, natural volume without pumping silence.
+Once GPU synthesis time fell dramatically, single-threaded FFmpeg AAC encoding became 65% of total job time. Splitting at silence boundaries across 8 CPU cores cut encoding **4.4×**.
 
 <p>
   <picture>
@@ -88,9 +68,7 @@ Once GPU synthesis fell below 10 seconds on our test book, single-threaded FFmpe
   </picture>
 </p>
 
-Even with 4-core encoding, a full 6.1-hour novel exposed one last serial bottleneck: the L4 finished synthesis in 121 seconds, then sat completely idle for 160 seconds while the CPU encoded the M4B—capping end-to-end speed at 76.8× RT. Instead of waiting for synthesis to finish, we split the book into pause-bounded segments, synthesize a small loudness sample first so the EBU R128 gain is known early, and AAC-encode each completed segment on spare CPU cores while the GPU keeps generating at `B=64`. Rounding each segment’s trailing pause to whole [AAC frames](https://en.wikipedia.org/wiki/Advanced_Audio_Coding) lets them join losslessly with exact timing and silent boundaries.
-
-Running CPU encoding alongside GPU synthesis surfaced two sneaky contention traps. First, CUDA’s default spin-wait kept CPU cores busy waiting on the GPU; switching to [blocking sync](https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__DEVICE.html) freed half the engine’s CPU load. Second, exceeding a container’s real [cgroup CPU quota](https://docs.kernel.org/admin-guide/cgroup-v2.html) stalls every thread—including the one feeding the GPU. Reading the real quota and stepping the worker to 8 vCPU let 83 of 93 segments finish encoding during synthesis, cutting post-synthesis wait from **160 s to 14 s** and more than doubling end-to-end speed from **76.8× to ~164× RT**.
+Even with 8-core encoding, a full 6.1-hour novel exposed one last serial bottleneck: the L4 finished synthesis but sat completely idle for 160 seconds while the CPU encoded the M4B. Instead of waiting for synthesis to finish, we synthesize a small sample first so the EBU R128 gain is known early, and AAC-encode each completed segment on spare CPU cores while the GPU keeps generating at `B=64`.
 
 <p>
   <picture>
