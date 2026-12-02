@@ -557,7 +557,7 @@ def _decode_html(data: bytes) -> str:
     try:
         return data.decode(encoding)
     except (UnicodeError, LookupError) as exc:
-        raise ValueError('No se pudo leer la codificación de un capítulo del EPUB.') from exc
+        raise ValueError('Could not read the text encoding of a chapter in the EPUB.') from exc
 
 
 def html_paragraphs(data):
@@ -583,10 +583,10 @@ def archive_path(base, href):
     url = urlsplit(href)
     path = unquote(url.path)
     if url.scheme or url.netloc or path.startswith('/') or '\\' in path or '\0' in path:
-        raise ValueError('El EPUB contiene una referencia externa o una ruta no válida.')
+        raise ValueError('The EPUB contains an invalid or external path reference.')
     path = posixpath.normpath(posixpath.join(posixpath.dirname(base), path))
     if path in {'.', '..'} or path.startswith('../'):
-        raise ValueError('El EPUB contiene una ruta fuera del libro.')
+        raise ValueError('The EPUB references a file outside the book archive.')
     return path
 
 
@@ -597,7 +597,7 @@ def validate_archive(path):
             if len(entries) > 10000 or sum(e.file_size for e in entries) > 100 * 1024**2:
                 raise ValueError('EPUB expands beyond the 100 MB limit.')
             if len({e.filename for e in entries}) != len(entries):
-                raise ValueError('El EPUB contiene archivos duplicados.')
+                raise ValueError('The EPUB contains duplicate files.')
             for entry in entries:
                 if entry.file_size > 20 * 1024**2 or entry.flag_bits & 1:
                     raise ValueError('Oversized or encrypted EPUB entry.')
@@ -612,7 +612,7 @@ def validate_archive(path):
             if 'META-INF/container.xml' not in archive.namelist():
                 raise ValueError('Not a valid EPUB container.')
     except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
-        raise ValueError('No se pudo abrir el EPUB. Comprueba que no esté dañado o protegido.') from exc
+        raise ValueError('Could not open the EPUB. Make sure it is not damaged or DRM-protected.') from exc
 
 
 def split_paragraph(text):
@@ -736,7 +736,7 @@ def extract_book(path):
             container = XML.fromstring(archive.read('META-INF/container.xml'))
             rootfile = container.find('.//{*}rootfile')
             if rootfile is None:
-                raise ValueError('El EPUB no contiene un documento principal.')
+                raise ValueError('The EPUB is missing its main package document.')
             package_path = archive_path('', rootfile.attrib['full-path'])
             package = XML.fromstring(archive.read(package_path))
             title = normalize(package.findtext('./{*}metadata/{*}title', '')) or Path(path).stem
@@ -753,7 +753,7 @@ def extract_book(path):
                 visited = set()
                 while item.get('media-type') not in {'application/xhtml+xml', 'text/html'}:
                     if item.get('id') in visited or not item.get('fallback'):
-                        raise ValueError('Un capítulo del EPUB no tiene texto HTML legible.')
+                        raise ValueError('A chapter in the EPUB does not contain readable HTML text.')
                     visited.add(item.get('id'))
                     item = manifest[item.attrib['fallback']]
                 chapter_path = archive_path(package_path, item.attrib['href'])
@@ -786,7 +786,7 @@ def extract_book(path):
                 passages[-1]['pause_ms'] = 1200
                 chapters.append({'index': chapter, 'source': chapter_path, 'title': ch_title, 'chars': ch_chars})
             if not passages:
-                raise ValueError('El EPUB no contiene texto legible para narrar.')
+                raise ValueError('The EPUB does not contain readable text to narrate.')
             return {
                 'title': title,
                 'author': author,
@@ -796,7 +796,7 @@ def extract_book(path):
                 'plan_version': PLAN_VERSION,
             }, passages
     except (KeyError, ParseError, DefusedXmlException) as exc:
-        raise ValueError('El EPUB tiene una estructura incompleta o XML no válido.') from exc
+        raise ValueError('The EPUB has an incomplete structure or invalid XML.') from exc
 
 
 def filter_passages(metadata: dict, passages: list[dict], *, selected_chapters=None, skip_brackets: bool = False):
@@ -807,7 +807,7 @@ def filter_passages(metadata: dict, passages: list[dict], *, selected_chapters=N
     else:
         keep = set(range(len(chapters)))
     if not keep:
-        raise ValueError('Selecciona al menos un capítulo para convertir.')
+        raise ValueError('Select at least one chapter to convert.')
 
     remap = {old_idx: new_idx for new_idx, old_idx in enumerate(sorted(keep))}
     new_chapters = []
@@ -832,7 +832,7 @@ def filter_passages(metadata: dict, passages: list[dict], *, selected_chapters=N
         filtered.append(entry)
 
     if not filtered:
-        raise ValueError('No queda texto legible tras aplicar los filtros seleccionados.')
+        raise ValueError('No readable text remains after applying the selected filters.')
 
     # Ensure last passage of each chapter has chapter pause
     for i, p in enumerate(filtered):

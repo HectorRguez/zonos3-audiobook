@@ -332,12 +332,12 @@ def wav_frames(data: bytes) -> int:
         with wave.open(io.BytesIO(data), 'rb') as audio:
             frames = audio.getnframes()
             if (audio.getnchannels(), audio.getsampwidth(), audio.getframerate()) != (1, 2, SAMPLE_RATE):
-                raise ValueError('Formato de audio inesperado de ZONOS3.')
+                raise ValueError('Unexpected audio format from ZONOS3.')
             if frames <= 0 or len(audio.readframes(frames)) != frames * 2:
-                raise ValueError('La respuesta de audio de ZONOS3 está incompleta.')
+                raise ValueError('Incomplete audio response from ZONOS3.')
             return frames
     except (wave.Error, EOFError) as exc:
-        raise ValueError('ZONOS3 no devolvió un archivo WAV válido.') from exc
+        raise ValueError('ZONOS3 did not return a valid WAV file.') from exc
 
 
 def validate_passage_audio(data: bytes, text: str) -> int:
@@ -349,7 +349,7 @@ def validate_passage_audio(data: bytes, text: str) -> int:
         min_s = max(0.35, n / 48.0)
         max_s = max(12.0, n / 3.0)
         if seconds < min_s or seconds > max_s:
-            raise ValueError(f'Duración anómala del fragmento ({seconds:.2f}s para {n} caracteres).')
+            raise ValueError(f'Anomalous chunk duration ({seconds:.2f}s for {n} characters).')
     return frames
 
 
@@ -539,7 +539,7 @@ def measure_pcm_loudness(
         stderr_file.seek(0)
         stderr_text = stderr_file.read().decode('utf-8', errors='replace')
     if rc != 0:
-        raise RuntimeError('No se pudo analizar el volumen del audio con FFmpeg.')
+        raise RuntimeError('Failed to measure audio loudness with FFmpeg.')
     i_matches = re.findall(r'\bI:\s+([-\d.]+)\s+LUFS', stderr_text)
     tp_matches = re.findall(r'\bPeak:\s+([-\d.]+)\s+dBFS', stderr_text)
     in_lufs = float(i_matches[-1]) if i_matches else -70.0
@@ -704,10 +704,10 @@ def count_adts_frames(path: Path) -> int:
     frames = 0
     while pos < size:
         if pos + 7 > size or data[pos] != 0xFF or (data[pos + 1] & 0xF0) != 0xF0:
-            raise ValueError('Flujo AAC (ADTS) desincronizado.')
+            raise ValueError('Desynchronized AAC (ADTS) stream.')
         frame_len = ((data[pos + 3] & 0x03) << 11) | (data[pos + 4] << 3) | (data[pos + 5] >> 5)
         if frame_len < 7 or pos + frame_len > size:
-            raise ValueError('Flujo AAC (ADTS) truncado.')
+            raise ValueError('Truncated AAC (ADTS) stream.')
         frames += (data[pos + 6] & 0x03) + 1
         pos += frame_len
     return frames
@@ -805,7 +805,7 @@ class M4BSegmentEncoder:
         workers_during_synthesis: int | None = None,
     ):
         if not passages:
-            raise ValueError('No hay fragmentos que codificar.')
+            raise ValueError('No passages to encode.')
         self.output = Path(output)
         self.passages = passages
         self.ffmpeg = str(ffmpeg)
@@ -817,7 +817,7 @@ class M4BSegmentEncoder:
         self.segments = segments if segments is not None else plan_encode_segments(passages)
         n = len(passages)
         if [i for seg in self.segments for i in seg] != list(range(n)):
-            raise ValueError('Los segmentos de codificación deben cubrir el libro en orden.')
+            raise ValueError('Encoding segments must cover the book in order.')
         self.chunk_paths = [self.output / 'chunks' / f'{i:06d}.wav' for i in range(n)]
         self.seg_dir = self.output / 'segments'
         self.aac_coder = os.environ.get('AUDIOBOOK_AAC_CODER', 'fast').strip() or 'fast'
@@ -920,7 +920,7 @@ class M4BSegmentEncoder:
             self._analyzer.join()
         self._raise_if_failed()
         if any(span is None for span in self.spans):
-            raise RuntimeError('Faltan fragmentos del libro por analizar.')
+            raise RuntimeError('Some book chunks have not been analyzed.')
         if self._loudness_thread is not None:
             self._loudness_thread.join()
         self._raise_if_failed()
@@ -931,7 +931,7 @@ class M4BSegmentEncoder:
         self._raise_if_failed()
         self._pool.shutdown(wait=True)
         if any(f == 0 for f in self._seg_frames):
-            raise RuntimeError('Faltan segmentos del M4B por codificar.')
+            raise RuntimeError('Some M4B segments were not encoded.')
 
         seg_start = []
         total = 0
@@ -955,7 +955,7 @@ class M4BSegmentEncoder:
         computed_chapters: list[dict] = []
         titles = self.chapter_titles
         for chapter, (start, end) in enumerate(zip(boundaries, boundaries[1:])):
-            label = titles[chapter] if titles and chapter < len(titles) and titles[chapter] else f'Capítulo {chapter + 1}'
+            label = titles[chapter] if titles and chapter < len(titles) and titles[chapter] else f'Chapter {chapter + 1}'
             computed_chapters.append({'title': label, 'start_s': round(start / SAMPLE_RATE, 2)})
             metadata.extend([
                 '[CHAPTER]',
@@ -989,14 +989,14 @@ class M4BSegmentEncoder:
             cmd += ['-c:v', 'copy', '-disposition:v:0', 'attached_pic']
         cmd += ['-movflags', '+faststart', str(partial)]
         if subprocess.run(cmd, cwd=self.seg_dir, stdin=subprocess.DEVNULL, check=False).returncode != 0:
-            raise RuntimeError('No se pudo crear el archivo M4B.')
+            raise RuntimeError('Failed to create M4B file.')
 
         info = json.loads(subprocess.check_output([
             self.ffprobe, '-v', 'error', '-show_entries', 'format=duration', '-of', 'json', str(partial),
         ]))
         expected = total / SAMPLE_RATE
         if abs(float(info['format']['duration']) - expected) > 1.5:
-            raise RuntimeError('El M4B final no contiene la duración completa del libro.')
+            raise RuntimeError('Final M4B does not match the expected book duration.')
         partial.replace(self.output / 'audiobook.m4b')
         shutil.rmtree(self.seg_dir, ignore_errors=True)
         now = time.monotonic()
@@ -1161,9 +1161,9 @@ class M4BSegmentEncoder:
             with self._cond:
                 self._procs.discard(proc)
         if rc != 0:
-            raise RuntimeError('No se pudo codificar un segmento del M4B.')
+            raise RuntimeError('Failed to encode M4B segment.')
         if written != target or count_adts_frames(part) * AAC_FRAME_SAMPLES != budget:
-            raise RuntimeError(f'El segmento {k} del M4B no tiene la duración prevista.')
+            raise RuntimeError(f'M4B segment {k} does not match expected duration.')
         part.replace(seg_file)
         with self._cond:
             self._seg_frames[k] = budget
@@ -1265,7 +1265,7 @@ class Zonos3BatchEngine:
             return '--voice-codes', str(voice['voice_codes'])
         stem = voice.get('voice_stem')
         if not stem:
-            raise ValueError(f'Voz sin voice_stem configurado: {voice.get("id")}')
+            raise ValueError(f'Voice is missing voice_stem: {voice.get("id")}')
         if self.speaker_mode == 'embedding':
             path = self.voices_dir / f'{stem}.embedding.npy'
             return '--voice-embedding', str(path)
@@ -1379,7 +1379,7 @@ class Zonos3BatchEngine:
                 done_stats.update(gpu_prof.stop())
 
         if rc != 0:
-            raise RuntimeError(f'zonos3-batch finalizó con error (rc={rc}).')
+            raise RuntimeError(f'zonos3-batch exited with error (rc={rc}).')
         return done_stats
 
 

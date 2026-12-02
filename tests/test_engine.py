@@ -125,10 +125,10 @@ def test_validate_passage_audio_checks_format_and_plausible_duration():
     text = 'Una frase de prueba en español con suficiente longitud para validar.'
     assert zw.validate_passage_audio(wav44(4.0), text) == 44100 * 4
     # Wildly truncated audio for a 68-char sentence should be rejected
-    with pytest.raises(ValueError, match='Duración anómala'):
+    with pytest.raises(ValueError, match='Anomalous chunk duration'):
         zw.validate_passage_audio(wav44(0.1), text)
     # Runaway looping audio should be rejected
-    with pytest.raises(ValueError, match='Duración anómala'):
+    with pytest.raises(ValueError, match='Anomalous chunk duration'):
         zw.validate_passage_audio(wav44(40.0), text)
     # Wrong sample rate rejected
     buf = io.BytesIO()
@@ -137,7 +137,7 @@ def test_validate_passage_audio_checks_format_and_plausible_duration():
         audio.setsampwidth(2)
         audio.setframerate(24000)
         audio.writeframes(b'\0\0' * 24000)
-    with pytest.raises(ValueError, match='Formato de audio'):
+    with pytest.raises(ValueError, match='Unexpected audio format'):
         zw.validate_passage_audio(buf.getvalue(), 'Hola.')
 
 

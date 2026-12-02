@@ -94,7 +94,7 @@ def test_entities_and_invalid_encoding_are_rejected(tmp_path):
     files['book.opf'] = '<!DOCTYPE package [<!ENTITY x SYSTEM "file:///etc/passwd">]><package>&x;</package>'
     with pytest.raises(ValueError, match='XML'):
         extract_book(archive(tmp_path, files))
-    with pytest.raises(ValueError, match='codificación'):
+    with pytest.raises(ValueError, match='encoding'):
         html_paragraphs(b'<p>\xff</p>')
 
 
@@ -102,7 +102,7 @@ def test_duplicate_archive_paths_are_rejected(tmp_path):
     path = archive(tmp_path, minimal_files())
     with pytest.warns(UserWarning), zipfile.ZipFile(path, 'a') as epub:
         epub.writestr('short.xhtml', '<p>replaced</p>')
-    with pytest.raises(ValueError, match='duplicados'):
+    with pytest.raises(ValueError, match='duplicate'):
         validate_archive(path)
 
 
