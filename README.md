@@ -11,8 +11,6 @@
   </picture>
 </p>
 
-<sub>All rows run `Zyphra/ZONOS3-Mini` end-to-end (EPUB → M4B) on a single NVIDIA L4 (8 CPU, 16 GiB RAM, warm local weights). [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) `v26.12.1` (`cu135`) shows steady-state throughput excluding ~42 s startup on Modal L4 (*The War of the Worlds* Ch. I–II; `5.3×` incl. startup; `zonos3-audiobook` measured `160×` on the full 6.5 h novel on Modal L4 and `164×` on Cloud Run L4). [Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini) (`6.7×`) is 2 parallel upstream `zonos3-server` workers on L4.</sub>
-
 The baseline server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. The best open-source solutions like [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but they are not specifically optimized for ZONOS3-Mini on NVIDIA GPUs.
 
 If I am renting a power-efficient GPU like an L4 and paying by the minute, I want maximum throughput.
