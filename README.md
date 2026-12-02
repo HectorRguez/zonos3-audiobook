@@ -11,7 +11,7 @@
   </picture>
 </p>
 
-The baseline server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. The best open-source solutions like [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but they are not specifically optimized for ZONOS3-Mini on NVIDIA GPUs.
+The ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) server is built to minimize time-to-first-audio for live speech. The best open-source solutions like [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but they are not specifically optimized for ZONOS3-Mini on NVIDIA GPUs.
 
 If I am renting a power-efficient GPU like an L4 and paying by the minute, I want maximum throughput.
 
