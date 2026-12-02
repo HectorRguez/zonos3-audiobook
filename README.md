@@ -5,7 +5,7 @@
 
 The upstream server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. An [SGLang-Omni](https://github.com/sgl-project/sglang-omni) backend targeting H100/H200 clusters at up to ~457× RT raw synthesis.
 
-Audiobooks want the opposite: maximum end-to-end throughput. We built this to power [audioepub.com](https://audioepub.com/en/).
+Audiobooks want the opposite: maximum end-to-end throughput.
 
 <p>
   <picture>
