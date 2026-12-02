@@ -22,9 +22,9 @@ https://github.com/user-attachments/assets/ae047d1e-77d6-4c1c-abfa-a8a4b70a79f0
 
 ### 1. Continuous CUDA batching
 
-To generate one tiny slice of audio, the GPU has to read the model’s entire weight matrix out of memory. Running one passage at a time leaves almost all of the GPU’s math cores idle waiting on memory; running 64 passages side by side reads those same weights once and computes the next slice for all 64 in roughly the same time.
+To generate each slice of audio, the GPU has to read the model’s entire weight matrix out of memory. Running one passage at a time leaves almost all of the GPU’s math cores idle waiting on memory; running 64 passages side by side reads those same weights once and computes the next slice for all 64 in roughly the same time.
 
-Ordinary batching breaks down on books because paragraphs vary wildly in length—a short line of dialogue finishes while long paragraphs are still running, leaving finished slots idle. With [continuous batching](https://www.usenix.org/conference/osdi22/presentation/yu), our C++ `zonos3-batch` engine keeps a rolling pool of 64 active slots: the instant any passage finishes, its slot is immediately refilled with the next waiting paragraph. Scheduling longer passages first lets short lines neatly backfill the tail.
+Ordinary batching breaks down on books because paragraphs vary wildly in length—a short line of dialogue finishes while long paragraphs are still running, leaving finished slots idle. With [continuous batching](https://www.usenix.org/conference/osdi22/presentation/yu), we keep a rolling pool of 64 active slots.
 
 <p>
   <picture>
@@ -34,13 +34,13 @@ Ordinary batching breaks down on books because paragraphs vary wildly in length�
   </picture>
 </p>
 
-Because the whole book shares one narrator voice, we also compute the voice prompt’s [KV cache](https://huggingface.co/docs/transformers/kv_cache) once on the GPU and reuse it in every slot (cutting prefill 3.1×), while [ggml-cuda](https://github.com/ggml-org/llama.cpp/tree/master/ggml/src/ggml-cuda) INT8 Tensor Core kernels run the quantized weights directly. Replacing two upstream HTTP `zonos3-server` workers jumped synthesis from **10.4× to 75.0× RT** (and end-to-end speed from **6.7× to 19.4× RT**) while using less VRAM.
+Because the whole book shares one narrator voice, we also compute the voice prompt’s [KV cache](https://huggingface.co/docs/transformers/kv_cache) once on the GPU and reuse it in every slot (cutting prefill 3.1×), while [ggml-cuda](https://github.com/ggml-org/llama.cpp/tree/master/ggml/src/ggml-cuda) INT8 Tensor Core kernels run the quantized weights directly. This change increased end-to-end speed from **6.7× to 19.4× RT**.
 
-### 2. Async ZAC streams & GPU iSTFT
+### 2. Async codex streams & GPU iSTFT
 
-ZONOS3-Mini creates speech in two stages: first the language model predicts compressed audio tokens, then the ZAC acoustic decoder turns those tokens into a waveform. The final step is an [inverse short-time Fourier transform (iSTFT)](https://en.wikipedia.org/wiki/Short-time_Fourier_transform#Inverse_STFT), which converts frequency frames back into overlapping audio slices and stitches them together. Once the language model sped up 7×, ZAC became the bottleneck because that final transform bounced back to the CPU while the GPU sat waiting.
+ZONOS3-Mini creates speech in two stages: first the language model predicts compressed audio tokens, then the Zyphra Audio Codec turns those tokens into a waveform. An [inverse short-time Fourier transform (iSTFT)](https://en.wikipedia.org/wiki/Short-time_Fourier_transform#Inverse_STFT) converts frequencies into audio slices and stitches them together. Once the language model sped up, this conversion became the bottleneck because that final transform bounced back to the CPU while the GPU sat waiting.
 
-We gave ZAC four dedicated [CUDA streams](https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#streams) so finished passages decode alongside the next batch, captured the decoder work into [CUDA Graphs](https://developer.nvidia.com/blog/cuda-graphs/) to eliminate launch overhead, and moved the inverse FFT and overlap-add directly onto the GPU. Codec wait time dropped from **13.3 s to 0.12 s**, lifting synthesis to **123.1× RT**.
+We moved the inverse FFT and overlap-add directly onto the GPU and assigned four dedicated streams so finished passages decode alongside the next batch on the same GPU. Codec wait time dropped from **13.3 s to 0.12 s**.
 
 <p>
   <picture>
