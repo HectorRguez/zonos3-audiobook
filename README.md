@@ -3,15 +3,15 @@
 
 [Zyphra/ZONOS3-Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) scores the highest among open voice models on ZTTS2-Eval with 886M total parameters and a MoE architecture that fits on a single GPU.
 
-The baseline server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. The best open-source solutions like [audio2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but it is not particularly well optimized for this particular model on NVIDIA GPUs.
+The baseline server ([Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini)) is built to minimize time-to-first-audio for live speech. The best open-source solutions like [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) handle pretty much any combination of model, hardware, and language, but it is not particularly well optimized for this particular model on NVIDIA GPUs.
 
 If I am renting a power-efficient GPU like an L4 and paying by the minute, I want maximum throughput.
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg?v=2" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-benchmarks-light.svg?v=2" />
-    <img alt="Throughput benchmark comparing NVIDIA L4, NVIDIA RTX 4090, and official NVIDIA H100 results" src="assets/charts/gpu-benchmarks-light.svg?v=2" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/charts/gpu-benchmarks-dark.svg?v=3" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/charts/gpu-benchmarks-light.svg?v=3" />
+    <img alt="End-to-end ZONOS3-Mini audiobook throughput on NVIDIA L4 comparing ebook2audiobook, Zyphra ZONOS3-Mini, and zonos3-audiobook" src="assets/charts/gpu-benchmarks-light.svg?v=3" width="100%" />
   </picture>
 </p>
 
