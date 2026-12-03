@@ -14,15 +14,6 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
   </picture>
 </p>
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/novel-6h-dark.svg?v=4" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/novel-6h-light.svg?v=4" />
-    <img alt="Cold-start wall time for a 6.4-hour novel on NVIDIA L4 comparing sglang-omni and zonos3-audiobook across cold boot, synthesis, and encode tail" src="assets/novel-6h-light.svg?v=4" width="100%" />
-  </picture>
-</p>
-
-
 ### Contents
 
 - **Engine & pipeline architecture**
@@ -78,6 +69,14 @@ Most of the cold-boot, VRAM, and image-size gap comes from stripping components 
 - **No Python ML runtime:** no PyTorch, SGLang, Triton, FlashInfer, or multi-process worker stack—just a single stripped C++/ggml-cuda binary (`zonos3-batch`, ~159 MB) plus `libcudart`, `libcublas`, and `libcublasLt`.
 - **No runtime voice-cloning or editing models:** narrator voices are pre-encoded once into ~40 KB `.codes.npy` files, so `zac-encoder`, `ssl-teacher` (Wav2Vec2-BERT, 1.55 GB), `spk-encoder`, LACI, and the HTTP server are excluded from both the image and VRAM.
 - **Build-time weight pre-packing:** ZAC matrix weights are pre-converted to F16 at image build time (`zonos3-prepack`), eliminating cold-start CPU conversion.
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/novel-6h-dark.svg?v=4" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/novel-6h-light.svg?v=4" />
+    <img alt="Cold-start wall time for a 6.4-hour novel on NVIDIA L4 comparing sglang-omni and zonos3-audiobook across cold boot, synthesis, and encode tail" src="assets/novel-6h-light.svg?v=4" width="100%" />
+  </picture>
+</p>
 
 ### 6. Backbone & decoder tiers (`full` vs `keep2`)
 
