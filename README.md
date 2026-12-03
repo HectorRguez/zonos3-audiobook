@@ -63,28 +63,19 @@ We replaced it with an on-GPU [radix-select](https://en.wikipedia.org/wiki/Radix
 
 Waiting until synthesis finishes to master and AAC-encode a multi-hour novel leaves the GPU idle during CPU encoding and the CPU idle during GPU synthesis. Instead, we probe loudness early, split the book at natural ≥500 ms pauses, and encode completed segments with FFmpeg (`aac`, `twoloop`, `96k`) across spare CPU cores *while* `zonos3-batch` synthesizes later chapters (using blocking CUDA host sync so the GPU feeder leaves ~5.5 vCPUs free for FFmpeg). On the 6.4-hour novel, overlapped encoding leaves only an **~18 s encode tail**.
 
----
-
 ## Pruning, weights & footprint
 
 ### 5. What we stripped (zero quality loss)
 
-Most of the cold-boot, VRAM, and image-size gap comes from stripping components that an offline audiobook pipeline never uses (`-DZONOS3_BATCH_ONLY=ON`):
+Most of the cold-boot, VRAM, and image-size gap comes from stripping components that an offline audiobook pipeline never uses:
 
 - **No Python ML runtime:** no PyTorch, SGLang, Triton, FlashInfer, or multi-process worker stack—just a single stripped C++/ggml-cuda binary (`zonos3-batch`, ~159 MB) plus `libcudart`, `libcublas`, and `libcublasLt`.
 - **No runtime voice-cloning or editing models:** narrator voices are pre-encoded once into ~40 KB `.codes.npy` files, so `zac-encoder`, `ssl-teacher` (Wav2Vec2-BERT, 1.55 GB), `spk-encoder`, LACI, and the HTTP server are excluded from both the image and VRAM.
 - **Build-time weight pre-packing:** ZAC matrix weights are pre-converted to F16 at image build time (`zonos3-prepack`), eliminating cold-start CPU conversion.
 
-| Setup (6.4h novel, NVIDIA L4) | E2E Throughput | Warm Synth | Cold Boot | Peak VRAM | Unpacked Size |
-|---|---:|---:|---:|---:|---:|
-| `sglang-omni · full` (BF16) | `43.9× RT` | `84.0× RT` | `237 s` | `21.2 GB` | `40.5 GB` |
-| **`zonos3-audiobook · full` (F16, default)** | **`84.3× RT`** | **`89.1× RT`** | **`4.1 s`** | **`7.4 GB`** | **`4.7 GB`** |
-| `sglang-omni · keep2` (BF16) | `64.9× RT` | `165.7× RT` | `199 s` | `21.2 GB` | `40.5 GB` |
-| **`zonos3-audiobook · keep2` (F16)** | **`160× RT`** | **`185.5× RT`** | **`3.7 s`** | **`4.9 GB`** | **`2.9 GB`** |
-
 ### 6. Unquantized backbone & decoder tiers (`full` vs `keep2`)
 
-We benchmarked 4-bit PTQ, Q8_0, and unquantized F16 backbones alongside both official Zyphra ZAC decoders on 361 passages (~1 hour of *Moby-Dick*) scored with Whisper `large-v3-turbo` (WER), `wavlm-base-plus-sv` (speaker similarity), and UTMOS22:
+We benchmarked 4-bit PTQ, Q8_0, and unquantized F16 backbones alongside both official Zyphra ZAC decoders on 361 passages scored with Whisper `large-v3-turbo` (WER), `wavlm-base-plus-sv` (speaker similarity), and UTMOS22:
 
 - **Unquantized `backbone-f16` by default:** skipping backbone quantization costs only ~4% throughput on L4 while preserving full 16-bit precision identical to `sglang-omni`'s BF16 weights and avoiding Q8_0/PTQ word-error regressions.
 - **Two official decoder tags, same engine config (`B=128`):**
