@@ -63,7 +63,7 @@ Once GPU synthesis dropped to ~2 minutes on a full novel, serial FFmpeg AAC enco
 
 ## Quickstart
 
-Convert an EPUB into a chaptered M4B with the prebuilt multi-arch CUDA image (~1.5 GiB, supports RTX 30xx/40xx/50xx, L4, A100, and H100; weights bundled):
+Convert an EPUB into a chaptered M4B with the prebuilt multi-arch CUDA image (~1.5 GiB, supports RTX 30xx/40xx/50xx, L4):
 
 ```bash
 docker run --rm --gpus all -v "$(pwd)/books:/books" \
