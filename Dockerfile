@@ -38,7 +38,7 @@ RUN pip3 install --no-cache-dir --break-system-packages --extra-index-url https:
     && pip3 install --no-cache-dir --break-system-packages --no-deps /src/zonos3/model \
     && mkdir -p /models-raw \
     && ZAC_FILE=$([ "${ZAC_VARIANT}" = "keep2" ] && echo "zac-keep2.gguf" || echo "zac.gguf") \
-    && python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Zyphra/ZONOS3-Mini', local_dir='/models-raw', allow_patterns=['lm/zonos3_mini/*', 'lm/zonos3_mini/tokenizer/*', 'lm/zonos3_mini/text_rows/*', 'gguf/${ZAC_FILE}', 'gguf/voices/English/Savannah_en-American_F_1.*.npy', 'gguf/voices/English/Rupert_en-British_M_1.*.npy'])"
+    && python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Zyphra/ZONOS3-Mini', local_dir='/models-raw', allow_patterns=['lm/zonos3_mini/*', 'lm/zonos3_mini/tokenizer/*', 'lm/zonos3_mini/text_rows/*', 'registries/*', 'gguf/${ZAC_FILE}', 'gguf/voices/English/Savannah_en-American_F_1.*.npy', 'gguf/voices/English/Rupert_en-British_M_1.*.npy'])"
 
 # Apply continuous-batching, GPU iRFFT, GPU Radix Top-K, and F16 ZAC patch + prepack tool
 COPY cpp/optimize.patch /src/optimize.patch
