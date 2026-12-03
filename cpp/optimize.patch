@@ -276,7 +276,7 @@ index aa7d29a..09db7b1 100644
 +            if (x >= 64) return 64;
 +            if (x >= 32) return 32;
 +        }
-+        return 32;
++        return 64;
 +    }();
 +    return v;
 +}

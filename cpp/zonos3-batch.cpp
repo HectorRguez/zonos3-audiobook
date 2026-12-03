@@ -872,7 +872,9 @@ int main(int argc, char ** argv) {
             const double audio_s = (double) audio_frames / ZONOS3_FRAME_RATE;
 
             const size_t spoken_chars = std::max(pj.trimmed_chars, utf8_trimmed_chars(pj.norm_text));
-            if (audio_s > 0.0 && (!pj.has_best_take || audio_s < pj.best_audio_s)) {
+            const double expected_s = std::max(0.5, (double) spoken_chars / 15.0);
+            if (audio_s > 0.0 &&
+                (!pj.has_best_take || std::abs(audio_s - expected_s) < std::abs(pj.best_audio_s - expected_s))) {
                 pj.has_best_take = true;
                 pj.best_audio_s = audio_s;
                 pj.best_eos_frame = as.eos_frame;

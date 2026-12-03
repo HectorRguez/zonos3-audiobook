@@ -17,6 +17,21 @@ concurrency:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: full
+            tags: |
+              type=raw,value=latest,enable={{is_default_branch}}
+              type=raw,value=full,enable={{is_default_branch}}
+              type=semver,pattern={{version}}
+              type=sha,prefix=sha-
+          - variant: keep2
+            tags: |
+              type=raw,value=keep2,enable={{is_default_branch}}
+              type=semver,pattern={{version}}-keep2
+              type=sha,prefix=sha-,suffix=-keep2
     permissions:
       contents: read
       packages: write
@@ -45,12 +60,9 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
-            type=sha,prefix=sha-
+          tags: ${{ matrix.tags }}
 
-      - name: Build and push multi-arch CUDA image
+      - name: Build and push multi-arch CUDA image (${{ matrix.variant }})
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -58,7 +70,8 @@ jobs:
           platforms: linux/amd64
           build-args: |
             CUDA_ARCH=${{ inputs.cuda_arch || '80-real;86-real;89-real;90' }}
+            ZAC_VARIANT=${{ matrix.variant }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.variant }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.variant }}

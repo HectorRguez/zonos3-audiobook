@@ -68,7 +68,7 @@ HEADING_PAUSE_MS = 1400
 PRE_HEADING_PAUSE_MS = 1450
 SCENE_BREAK_PAUSE_MS = 1600
 CHAPTER_PAUSE_MS = 2100
-MODEL_ID = 'Zyphra/ZONOS3-Mini@backbone-ptq+zac-keep2'
+MODEL_ID = 'Zyphra/ZONOS3-Mini@backbone-f16+zac'
 TARGET_LUFS = -18.0
 TRUE_PEAK_LIMIT_DB = -2.5
 CHUNK_FADE_MS = 18.0
@@ -820,7 +820,7 @@ class M4BSegmentEncoder:
             raise ValueError('Encoding segments must cover the book in order.')
         self.chunk_paths = [self.output / 'chunks' / f'{i:06d}.wav' for i in range(n)]
         self.seg_dir = self.output / 'segments'
-        self.aac_coder = os.environ.get('AUDIOBOOK_AAC_CODER', 'fast').strip() or 'fast'
+        self.aac_coder = os.environ.get('AUDIOBOOK_AAC_CODER', 'twoloop').strip() or 'twoloop'
         self.bitrate = os.environ.get('AUDIOBOOK_AAC_BITRATE', '96k').strip() or '96k'
         cpus = available_cpus()
         self.workers = max(1, int(workers or os.environ.get('AUDIOBOOK_AAC_WORKERS') or cpus))
@@ -1220,6 +1220,13 @@ def encode_m4b(
         raise
 
 
+def _default_gguf(candidates: tuple[str, ...]) -> str:
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    return candidates[0]
+
+
 class Zonos3BatchEngine:
     """Direct C++ continuous-batching CUDA engine (`zonos3-batch`) with zero HTTP/JSON-schema overhead."""
 
@@ -1240,10 +1247,16 @@ class Zonos3BatchEngine:
         extra_env: dict[str, str] | None = None,
     ):
         self.batch_bin = batch_bin or os.environ.get('ZONOS3_BATCH_BIN', '/usr/local/bin/zonos3-batch')
-        self.model_path = model_path or os.environ.get('ZONOS3_MODEL_PATH', '/models/gguf/backbone-ptq.gguf')
-        self.zac_path = zac_path or os.environ.get('ZONOS3_ZAC_PATH', '/models/gguf/zac-keep2.gguf')
+        self.model_path = model_path or os.environ.get('ZONOS3_MODEL_PATH') or _default_gguf((
+            '/models/gguf/backbone-f16.gguf',
+            '/models/gguf/backbone-ptq.gguf',
+        ))
+        self.zac_path = zac_path or os.environ.get('ZONOS3_ZAC_PATH') or _default_gguf((
+            '/models/gguf/zac.gguf',
+            '/models/gguf/zac-keep2.gguf',
+        ))
         self.voices_dir = Path(voices_dir or os.environ.get('ZONOS3_VOICES_DIR', '/models/gguf/voices'))
-        self.batch_size = max(1, batch_size if batch_size is not None else int(os.environ.get('ZONOS3_BATCH', '64')))
+        self.batch_size = max(1, batch_size if batch_size is not None else int(os.environ.get('ZONOS3_BATCH', '128')))
         self.zac_threads = max(1, zac_threads if zac_threads is not None else int(os.environ.get('ZONOS3_ZAC_THREADS', '4')))
         self.max_frames = max(64, max_frames if max_frames is not None else int(os.environ.get('ZONOS3_MAX_FRAMES', '1000')))
         self.speaker_mode = (speaker_mode or os.environ.get('ZONOS3_SPEAKER_MODE', 'reference')).strip().lower()
@@ -1257,6 +1270,10 @@ class Zonos3BatchEngine:
         else:
             self.use_cpu = bool(use_cpu)
         self.extra_env = dict(extra_env or {})
+
+    @property
+    def model_id(self) -> str:
+        return f'Zyphra/ZONOS3-Mini@{Path(self.model_path).stem}+{Path(self.zac_path).stem}'
 
     def voice_file(self, voice: dict) -> tuple[str, str]:
         if voice.get('voice_embedding'):
@@ -1437,12 +1454,13 @@ def synthesize_book(
         cover_path = work_dir / f'source_cover{cover_ext}'
         cover_path.write_bytes(cover_bytes)
 
+    model_id = str(getattr(batch_engine, 'model_id', MODEL_ID))
     identity = {
         'version': 5,
         'plan_version': PLAN_VERSION,
         'epub_sha256': hashlib.sha256(epub_path.read_bytes()).hexdigest(),
         'voice': voice,
-        'model': MODEL_ID,
+        'model': model_id,
         'passages': passages,
     }
     fingerprint = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
@@ -1450,9 +1468,9 @@ def synthesize_book(
     if ckpt_path.exists():
         state = json.loads(ckpt_path.read_text())
         if state.get('fingerprint') != fingerprint:
-            state = {'fingerprint': fingerprint, 'completed': {}, 'voice': voice, 'model': MODEL_ID}
+            state = {'fingerprint': fingerprint, 'completed': {}, 'voice': voice, 'model': model_id}
     else:
-        state = {'fingerprint': fingerprint, 'completed': {}, 'voice': voice, 'model': MODEL_ID}
+        state = {'fingerprint': fingerprint, 'completed': {}, 'voice': voice, 'model': model_id}
     atomic_write(ckpt_path, (json.dumps(state) + '\n').encode())
 
     frame_counts = [

@@ -72,7 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument('--skip-brackets', action='store_true', help='Strip parenthetical/bracketed notes from prose.')
     parser.add_argument('--work-dir', help='Directory for resumable intermediate chunks/checkpoints.')
-    parser.add_argument('--batch', type=int, default=None, help='Continuous CUDA batch size (default: 64).')
+    parser.add_argument('--batch', type=int, default=None, help='Continuous CUDA batch size (default: 128).')
     parser.add_argument('--zac-threads', type=int, default=None, help='Persistent ZAC CUDA decoder lanes (default: 4).')
     parser.add_argument('--max-frames', type=int, default=None, help='Max acoustic frames per passage (default: 1000).')
     parser.add_argument(
@@ -81,8 +81,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help='Built-in voice conditioning mode: reference (.codes.npy) or embedding (.embedding.npy).',
     )
-    parser.add_argument('--model', default=None, help='Path to backbone-ptq.gguf.')
-    parser.add_argument('--zac', default=None, help='Path to zac-keep2.gguf.')
+    parser.add_argument('--model', default=None, help='Path to backbone GGUF (default: auto-detect backbone-f16.gguf).')
+    parser.add_argument('--zac', default=None, help='Path to ZAC decoder GGUF (default: auto-detect zac.gguf / zac-keep2.gguf).')
     parser.add_argument('--voices-dir', default=None, help='Directory containing voice .npy files.')
     parser.add_argument('--batch-bin', default=None, help='Path to the zonos3-batch binary.')
     parser.add_argument('--cpu', action='store_true', help='Run zonos3-batch on CPU instead of CUDA GPU.')

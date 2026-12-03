@@ -9,6 +9,8 @@ FROM nvidia/cuda:12.6.3-devel-ubuntu24.04 AS builder
 
 ARG CUDA_ARCH=89-real
 ARG ZONOS3_COMMIT=a50e14117d99181ba7f28047b451ba03ba1a09a9
+# ZAC decoder variant: 'full' (unpruned 80-layer zac.gguf, default) or 'keep2' (pruned 10-layer zac-keep2.gguf)
+ARG ZAC_VARIANT=full
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN rm -f /etc/apt/sources.list.d/cuda*.list /etc/apt/sources.list.d/nvidia*.list \
@@ -29,10 +31,14 @@ RUN git init zonos3 \
     && git checkout FETCH_HEAD \
     && git submodule update --init --depth 1 servers/ggml/ggml third_party/zyphra-textnorm
 
-# Download Apache 2.0 GGUF weights + the 2 official English voice .npy sidecars (Rupert UK, Savannah US)
-RUN pip3 install --no-cache-dir --break-system-packages "huggingface_hub>=0.25" \
+# Download unquantized LM safetensors + selected ZAC GGUF + official English voice .npy sidecars
+# (PyTorch CPU + converter dependencies stay strictly in the builder stage and never enter runtime.)
+RUN pip3 install --no-cache-dir --break-system-packages --extra-index-url https://download.pytorch.org/whl/cpu torch==2.6.0 \
+    && pip3 install --no-cache-dir --break-system-packages "huggingface_hub>=0.25" gguf==0.19.0 numpy pyyaml safetensors tokenizers omegaconf soundfile "pydantic>=2" fastapi \
+    && pip3 install --no-cache-dir --break-system-packages --no-deps /src/zonos3/model \
     && mkdir -p /models-raw \
-    && python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Zyphra/ZONOS3-Mini', local_dir='/models-raw', allow_patterns=['gguf/backbone-ptq.gguf', 'gguf/zac-keep2.gguf', 'gguf/voices/English/Savannah_en-American_F_1.*.npy', 'gguf/voices/English/Rupert_en-British_M_1.*.npy'])"
+    && ZAC_FILE=$([ "${ZAC_VARIANT}" = "keep2" ] && echo "zac-keep2.gguf" || echo "zac.gguf") \
+    && python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Zyphra/ZONOS3-Mini', local_dir='/models-raw', allow_patterns=['lm/zonos3_mini/*', 'lm/zonos3_mini/tokenizer/*', 'lm/zonos3_mini/text_rows/*', 'gguf/${ZAC_FILE}', 'gguf/voices/English/Savannah_en-American_F_1.*.npy', 'gguf/voices/English/Rupert_en-British_M_1.*.npy'])"
 
 # Apply continuous-batching, GPU iRFFT, GPU Radix Top-K, and F16 ZAC patch + prepack tool
 COPY cpp/optimize.patch /src/optimize.patch
@@ -54,10 +60,11 @@ RUN cmake -B build \
       -DCMAKE_CXX_FLAGS="-O3 -march=x86-64-v3" \
     && cmake --build build --target zonos3-batch-core zonos3-prepack -j"$(nproc)"
 
-# Pre-pack GGUFs at build time (F16->Q8_0 output head + F32->F16 ZAC tables, zero cold-start CPU conversion)
+# Convert unquantized LM -> F16 GGUF and pre-pack ZAC decoder (F32->F16 MAT weights, zero cold-start CPU conversion)
 RUN mkdir -p /models/gguf/voices/English \
-    && ./build/zonos3-prepack /models-raw/gguf/backbone-ptq.gguf /models/gguf/backbone-ptq.gguf \
-    && ./build/zonos3-prepack /models-raw/gguf/zac-keep2.gguf /models/gguf/zac-keep2.gguf \
+    && ZAC_FILE=$([ "${ZAC_VARIANT}" = "keep2" ] && echo "zac-keep2.gguf" || echo "zac.gguf") \
+    && python3 /src/zonos3/tools/convert_gguf.py lm /models-raw/lm/zonos3_mini --outtype f16 -o /models/gguf/backbone-f16.gguf \
+    && ./build/zonos3-prepack "/models-raw/gguf/${ZAC_FILE}" "/models/gguf/${ZAC_FILE}" \
     && cp /models-raw/gguf/voices/English/Rupert_en-British_M_1.*.npy /models-raw/gguf/voices/English/Savannah_en-American_F_1.*.npy /models/gguf/voices/English/ \
     && ls -lh /models/gguf/ /models/gguf/voices/English/
 
@@ -73,7 +80,7 @@ RUN mkdir -p /cuda-libs \
     && cp -a /usr/local/cuda/lib64/libcudart.so.12* /usr/local/cuda/lib64/libcublas.so.12* /usr/local/cuda/lib64/libcublasLt.so.12* /cuda-libs/ \
     && ls -lh /cuda-libs/
 
-# Ultra-slim Ubuntu 24.04 runtime image (~1.5 GB compressed)
+# Ultra-slim PyTorch-less Ubuntu 24.04 runtime image (~4.7 GB unpacked full / ~2.9 GB keep2)
 FROM ubuntu:24.04 AS runtime
 
 LABEL org.opencontainers.image.source="https://github.com/HectorRguez/zonos3-audiobook" \
