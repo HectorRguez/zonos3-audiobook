@@ -10,17 +10,9 @@ High-throughput, PyTorch-less offline EPUB-to-M4B audiobook engine for [Zyphra/Z
   </picture>
 </p>
 
-Online speech servers like `zonos3-server` and [sglang-omni](https://github.com/sgl-project/sglang-omni) (the high-throughput serving backend Zyphra recommends for ZONOS3-Mini) are built to stay warm 24/7 and handle live voice-cloning requests with low time-to-first-audio. Offline audiobook generation is a different workload: one narrator voice, thousands of passages known upfront, and ephemeral scale-to-zero GPUs.
+Online speech servers like `zonos3-server` and [sglang-omni](https://github.com/sgl-project/sglang-omni) (the high-throughput serving backend Zyphra recommends for ZONOS3-Mini) are built to stay warm 24/7 and handle live voice-cloning requests with low time-to-first-audio. 
 
-We compile a single C++/ggml-cuda binary with pre-packed weights, it boots in **~4 s**, and uses **2.8–4.3× less VRAM**.
-
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/novel-6h-dark.svg?v=3" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/novel-6h-light.svg?v=3" />
-    <img alt="6.4-hour novel wall time on NVIDIA L4 comparing sglang-omni and zonos3-audiobook across cold boot, synthesis, and encode tail" src="assets/novel-6h-light.svg?v=3" width="100%" />
-  </picture>
-</p>
+Offline audiobook generation is a different workload: one narrator voice, thousands of passages known upfront, and ephemeral scale-to-zero GPUs. We compile a single C++/ggml-cuda binary with pre-packed weights, it boots in **~4 s**, and uses **2.8–4.3× less VRAM**.
 
 ### Contents
 
