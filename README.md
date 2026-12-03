@@ -27,8 +27,6 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
   - [6. Unquantized backbone & decoder tiers (`full` vs `keep2`)](#6-unquantized-backbone--decoder-tiers-full-vs-keep2)
 - [Quickstart](#quickstart) · [Samples](#samples)
 
----
-
 ## Engine & pipeline architecture
 
 ### 1. Continuous CUDA batching
@@ -73,16 +71,12 @@ Most of the cold-boot, VRAM, and image-size gap comes from stripping components 
 - **No runtime voice-cloning or editing models:** narrator voices are pre-encoded once into ~40 KB `.codes.npy` files, so `zac-encoder`, `ssl-teacher` (Wav2Vec2-BERT, 1.55 GB), `spk-encoder`, LACI, and the HTTP server are excluded from both the image and VRAM.
 - **Build-time weight pre-packing:** ZAC matrix weights are pre-converted to F16 at image build time (`zonos3-prepack`), eliminating cold-start CPU conversion.
 
-### 6. Unquantized backbone & decoder tiers (`full` vs `keep2`)
+### 6. Backbone & decoder tiers (`full` vs `keep2`)
 
-We benchmarked 4-bit PTQ, Q8_0, and unquantized F16 backbones alongside both official Zyphra ZAC decoders on 361 passages scored with Whisper `large-v3-turbo` (WER), `wavlm-base-plus-sv` (speaker similarity), and UTMOS22:
+We benchmarked 4-bit PTQ and Q8_0. Unquantized F16 backbones costs only ~4% throughput on L4 while preserving full 16-bit precision identical to `sglang-omni`'s BF16 weights and avoiding errors. 
 
-- **Unquantized `backbone-f16` by default:** skipping backbone quantization costs only ~4% throughput on L4 while preserving full 16-bit precision identical to `sglang-omni`'s BF16 weights and avoiding Q8_0/PTQ word-error regressions.
-- **Two official decoder tags, same engine config (`B=128`):**
-  - **`:latest` / `:full` (default):** Zyphra's unpruned 80-layer `zac.gguf` decoder — **84.3× RT** end-to-end with zero model pruning and quality strictly matched to official `sglang-omni` (WER `3.57%` vs `3.73%`, Spk Sim `97.28` vs `97.13`, UTMOS `4.466` vs `4.469`).
-  - **`:keep2`:** Zyphra's pruned 10-layer `zac-keep2.gguf` decoder — **160× RT** end-to-end (~1.9× faster than `full`, identical WER `3.50%`, subtle `-0.03` UTMOS / `-0.22` Spk Sim tradeoff), ideal for high-volume batch production.
-
----
+  - **`:latest` / `:full` (default):** Zyphra's 80-layer decoder — **84.3× RT** end-to-end.
+  - **`:keep2`:** Zyphra's pruned 10-layer `zac-keep2.gguf` decoder — **160× RT** end-to-end.
 
 ## Quickstart
 
