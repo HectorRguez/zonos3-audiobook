@@ -8,9 +8,17 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-benchmarks-dark.svg?v=5" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/gpu-benchmarks-light.svg?v=5" />
-    <img alt="End-to-end ZONOS3-Mini audiobook throughput on NVIDIA L4 comparing ebook2audiobook, Zyphra server, sglang-omni, and zonos3-audiobook" src="assets/gpu-benchmarks-light.svg?v=5" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-benchmarks-dark.svg?v=6" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/gpu-benchmarks-light.svg?v=6" />
+    <img alt="Peak ZONOS3-Mini audiobook throughput on NVIDIA L4 excluding cold start comparing ebook2audiobook, Zyphra server, sglang-omni, and zonos3-audiobook" src="assets/gpu-benchmarks-light.svg?v=6" width="100%" />
+  </picture>
+</p>
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/novel-6h-dark.svg?v=4" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/novel-6h-light.svg?v=4" />
+    <img alt="Cold-start wall time for a 6.4-hour novel on NVIDIA L4 comparing sglang-omni and zonos3-audiobook across cold boot, synthesis, and encode tail" src="assets/novel-6h-light.svg?v=4" width="100%" />
   </picture>
 </p>
 
@@ -24,7 +32,7 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
   - [4. Parallel, overlapped M4B encoding](#4-parallel-overlapped-m4b-encoding)
 - **Pruning, weights & footprint**
   - [5. What we stripped (zero quality loss)](#5-what-we-stripped-zero-quality-loss)
-  - [6. Unquantized backbone & decoder tiers (`full` vs `keep2`)](#6-unquantized-backbone--decoder-tiers-full-vs-keep2)
+  - [6. Backbone & decoder tiers (`full` vs `keep2`)](#6-backbone--decoder-tiers-full-vs-keep2)
 - [Quickstart](#quickstart) · [Samples](#samples)
 
 ## Engine & pipeline architecture
