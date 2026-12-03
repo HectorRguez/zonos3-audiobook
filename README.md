@@ -10,11 +10,9 @@ High-throughput, PyTorch-less offline EPUB-to-M4B audiobook engine for [Zyphra/Z
   </picture>
 </p>
 
-<sub>Measured end-to-end (cold start, EPUB → mastered `96k` AAC M4B) on a single NVIDIA L4 (8 vCPU, 16 GiB RAM, local weights) over a 6.4-hour novel (*Moby-Dick*, 2,192 passages, `Rupert` voice, unquantized F16/BF16 backbone). Both `sglang-omni` rows use the same EPUB chunking, `max_new_tokens=1000`, and overlapped `twoloop` M4B encoder; note that `sglang-omni` does not expose a flag to disable its runtime voice-cloning encoder/teacher stage, whereas `zonos3-audiobook` strips unused encoder/server components at build time. [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) `v26.12.1` includes ~42 s startup (`6.3×` steady-state); [Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini) (`6.7×`) is 2 parallel upstream `zonos3-server` workers.</sub>
-
 Online speech servers like `zonos3-server` and [sglang-omni](https://github.com/sgl-project/sglang-omni) (the high-throughput serving backend Zyphra recommends for ZONOS3-Mini) are built to stay warm 24/7 and handle live voice-cloning requests with low time-to-first-audio. Offline audiobook generation is a different workload: one narrator voice, thousands of passages known upfront, and ephemeral scale-to-zero GPUs.
 
-On a 6.4-hour novel, **cold boot alone accounts for nearly half of `sglang-omni`'s wall time** (`199–237 s` to import PyTorch/Triton, load the runtime voice-cloning encoder and teacher models, and capture CUDA graphs). Because `zonos3-audiobook` compiles to a single C++/ggml-cuda binary with pre-packed weights, it boots in **~4 s** (**50–60× faster**), uses **2.8–4.3× less VRAM** (`4.9–7.4 GB` vs. `21.2 GB`), and runs at **`B=128`** where `sglang-omni` hits the L4's memory ceiling at `B=64`—beating `sglang-omni` on **both** cold-start end-to-end time (**1.92×–2.46× faster**) and warm synthesis alone.
+We compile a single C++/ggml-cuda binary with pre-packed weights, it boots in **~4 s**, and uses **2.8–4.3× less VRAM**.
 
 <p>
   <picture>
