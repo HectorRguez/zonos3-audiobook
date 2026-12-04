@@ -12,7 +12,7 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
   </picture>
 </p>
 
-### Contents
+## Contents
 
 - **Engine & pipeline architecture**
   - [1. Continuous CUDA batching](#1-continuous-cuda-batching)
@@ -22,7 +22,6 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
 - **Pruning, weights & footprint**
   - [5. What we stripped (zero quality loss)](#5-what-we-stripped-zero-quality-loss)
   - [6. Backbone & decoder tiers (`full` vs `keep2`)](#6-backbone--decoder-tiers-full-vs-keep2)
-- [Quickstart](#quickstart) · [Samples](#samples)
 
 ## Engine & pipeline architecture
 
