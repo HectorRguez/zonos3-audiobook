@@ -1,10 +1,8 @@
 # zonos3-audiobook
 
-High-throughput, PyTorch-less offline EPUB-to-M4B audiobook engine for [Zyphra/ZONOS3-Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) on NVIDIA GPUs.
-
 Online speech servers like `zonos3-server` and [sglang-omni](https://github.com/sgl-project/sglang-omni) (the high-throughput serving backend Zyphra recommends for ZONOS3-Mini) are built to stay warm 24/7 and handle live voice-cloning requests with low time-to-first-audio. 
 
-Offline audiobook generation is a different workload: one narrator voice, thousands of passages known upfront, and ephemeral scale-to-zero GPUs. We compile a single C++/ggml-cuda binary with pre-packed weights, it boots in **~4 s**, and uses **2.8–4.3× less VRAM**.
+Offline audiobook generation is a different workload: one narrator voice, thousands of passages known upfront, and scale-to-zero GPUs. We compile a single C++/ggml-cuda binary tailored for this use-case.
 
 <p>
   <picture>
