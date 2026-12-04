@@ -5,7 +5,9 @@
     "label": "Rupert · English (UK)",
     "speaker": "default_3765f0d1140c05c0",
     "voice_stem": "English/Rupert_en-British_M_1",
-    "language": "en_gb"
+    "language": "en_gb",
+    "gain_db": 8.0,
+    "gain_db_full_mr": 8.6
   },
   {
     "id": "zonos3-savannah-en",
@@ -13,6 +15,7 @@
     "label": "Savannah · English (US)",
     "speaker": "default_de4d191ca7574982",
     "voice_stem": "English/Savannah_en-American_F_1",
-    "language": "en_us"
+    "language": "en_us",
+    "gain_db": 12.8
   }
 ]

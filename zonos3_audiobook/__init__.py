@@ -8,6 +8,7 @@ from .engine import (
     encode_mastered_mp3,
     rechunk_passages,
     resolve_voice,
+    resolve_voice_gain_db,
     synthesize_book,
 )
 from .epub import (
@@ -32,5 +33,6 @@ __all__ = [
     'prepare_tts_text',
     'rechunk_passages',
     'resolve_voice',
+    'resolve_voice_gain_db',
     'synthesize_book',
 ]

@@ -734,3 +734,58 @@ def test_cli_list_voices_and_output_path(tmp_path, monkeypatch, capsys):
     assert out_m4b.is_file()
     assert payload['output_path'] == str(out_m4b.resolve())
     assert [c['title'] for c in payload['chapters']] == ['The First Chapter', 'The Second Chapter']
+
+
+def test_resolve_voice_gain_db_handles_reference_full_mr_embedding_and_override(monkeypatch):
+    rupert = zw.resolve_voice('rupert')
+    assert zw.resolve_voice_gain_db(rupert, speaker_mode='reference', zac_path='/models/gguf/zac-keep2.gguf') == 8.0
+    assert zw.resolve_voice_gain_db(rupert, speaker_mode='reference', zac_path='/models/gguf/zac.gguf') == 8.6
+    assert zw.resolve_voice_gain_db(rupert, speaker_mode='embedding', zac_path='/models/gguf/zac-keep2.gguf') is None
+    assert zw.resolve_voice_gain_db({'id': 'custom', 'language': 'es', 'voice_codes': '/tmp/x.codes.npy'}) is None
+    assert zw.resolve_voice_gain_db({'id': 'custom', 'language': 'es', 'voice_embedding': '/tmp/x.npy', 'gain_db': 3.0}) is None
+    monkeypatch.setenv('AUDIOBOOK_FORCE_LOUDNESS_PROBE', '1')
+    assert zw.resolve_voice_gain_db(rupert, speaker_mode='reference', zac_path='/models/gguf/zac-keep2.gguf') is None
+
+
+def test_static_gain_preset_skips_loudness_probe_and_custom_voice_falls_back(tmp_path, monkeypatch):
+    epub = _zip_fixture_epub(tmp_path)
+    probe_calls = []
+    real_measure = zw.measure_pcm_loudness
+
+    def spy_measure(*args, **kwargs):
+        probe_calls.append(1)
+        return real_measure(*args, **kwargs)
+
+    monkeypatch.setattr(zw, 'measure_pcm_loudness', spy_measure)
+
+    # Known catalog voice uses preset gain_db and never spawns the loudness probe.
+    res_preset = zw.synthesize_book(
+        epub, tmp_path / 'preset', 'zonos3-rupert-en', batch_engine=_OrderedFakeEngine(), pipelined_encode=True
+    )
+    assert probe_calls == []
+    assert res_preset['encode']['gain_source'] == 'voice_preset'
+    assert res_preset['encode']['loudness_s'] == 0.0
+    assert res_preset['encode']['gain_ready_s'] == 0.0
+    assert res_preset['encode']['gain_db'] == 8.0
+
+    # Custom uncalibrated voice falls back to the arrival-order ebur128 probe.
+    custom_voice = {'id': 'custom', 'language': 'en_gb', 'voice_codes': str(tmp_path / 'c.codes.npy')}
+    res_probe = zw.synthesize_book(
+        epub, tmp_path / 'probe', custom_voice, batch_engine=_OrderedFakeEngine(), pipelined_encode=True
+    )
+    assert len(probe_calls) == 1
+    assert res_probe['encode']['gain_source'] == 'ebur128_probe'
+    assert 'in_lufs' in res_probe['encode']
+
+
+def test_plan_synthesis_order_preserves_early_segments_at_batch_128_for_one_hour_book():
+    # ~1-hour book (360 chunks, avg ~145 chars, max 420 chars) with B=128 and no loudness probes.
+    passages = [{'text': 'x' * (45 + (i * 41) % 376 if i % 10 else 420), 'chapter': i // 60, 'pause_ms': 600} for i in range(360)]
+    segments = zw.plan_encode_segments(passages, target_chars=3000)
+    assert len(segments) >= 15
+    order = zw.plan_synthesis_order(passages, list(range(len(passages))), segments, batch_size=128, probes=[])
+    assert sorted(order) == list(range(len(passages)))
+    # Segment 0 must finish strictly before the tail rather than collapsing the whole book into the tail.
+    pos = {idx: p for p, idx in enumerate(order)}
+    seg0_done = max(pos[i] for i in segments[0])
+    assert seg0_done < len(passages) // 3

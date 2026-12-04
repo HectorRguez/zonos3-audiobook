@@ -72,7 +72,8 @@ MODEL_ID = 'Zyphra/ZONOS3-Mini@backbone-f16+zac'
 TARGET_LUFS = -18.0
 TRUE_PEAK_LIMIT_DB = -2.5
 CHUNK_FADE_MS = 18.0
-LOUDNESS_SAMPLE_CHUNKS = 120
+# Fallback loudness probe size for custom/uncalibrated voices (known catalog voices use preset gain_db).
+LOUDNESS_SAMPLE_CHUNKS = 16
 # M4B encoding is cut into contiguous segments that are mastered + AAC-encoded in parallel, while the GPU
 # is still synthesizing later parts of the book (see M4BSegmentEncoder / plan_synthesis_order).
 AAC_FRAME_SAMPLES = 1024
@@ -509,18 +510,46 @@ def process_chunk_pcm(pcm: bytes, sample_rate: int = SAMPLE_RATE, *, fade_ms: fl
     return apply_cosine_fades(sliced, sample_rate=sample_rate, fade_ms=fade_ms)
 
 
+def resolve_voice_gain_db(
+    voice: dict,
+    *,
+    speaker_mode: str = 'reference',
+    zac_path: str = '',
+) -> float | None:
+    """Return calibrated mastering gain (dB) for a known reference voice, or None to run the probe.
+
+    Only applies in `speaker_mode='reference'` (embedding mode drops acoustic reference frames and can
+    shift baseline loudness by +3-4 LUFS). Set AUDIOBOOK_FORCE_LOUDNESS_PROBE=1 to force runtime probing.
+    """
+    if os.environ.get('AUDIOBOOK_FORCE_LOUDNESS_PROBE', '').strip().lower() in ('1', 'true', 'yes'):
+        return None
+    if speaker_mode != 'reference' or voice.get('voice_embedding'):
+        return None
+    zac_name = Path(zac_path).name.lower() if zac_path else ''
+    if zac_name and 'keep2' not in zac_name and voice.get('gain_db_full_mr') is not None:
+        return float(voice['gain_db_full_mr'])
+    if voice.get('gain_db') is not None:
+        return float(voice['gain_db'])
+    return None
+
+
 def measure_pcm_loudness(
     pcm_chunks,
     ffmpeg: str,
     *,
     sample_rate: int = SAMPLE_RATE,
     niceness: int = 0,
+    peak_mode: str = 'sample',
 ) -> tuple[float, float]:
-    """Measure post-highpass EBU R128 integrated loudness (LUFS) and true peak (dBFS)."""
+    """Measure post-highpass EBU R128 integrated loudness (LUFS) and peak (dBFS).
+
+    Defaults to `peak=sample` (1.7x faster than 4x-oversampled `peak=true` with identical integrated
+    LUFS; the mastering chain's lookahead `alimiter` enforces the -2.5 dBFS peak ceiling).
+    """
     cmd = [
         str(ffmpeg), '-hide_banner', '-nostats',
         '-f', 's16le', '-ar', str(sample_rate), '-ac', '1', '-i', 'pipe:0',
-        '-af', 'highpass=f=60,ebur128=peak=true:framelog=quiet',
+        '-af', f'highpass=f=60,ebur128=peak={peak_mode}:framelog=quiet',
         '-f', 'null', '-',
     ]
     with tempfile.TemporaryFile() as stderr_file:
@@ -668,9 +697,10 @@ def plan_synthesis_order(
     def rest(seg):
         return [i for i in seg if i in pending_set and i not in skip]
 
-    rest_chars = sum(len(passages[i]['text']) for i in pending_set if i not in skip)
-    longest = max((len(passages[i]['text']) for i in pending_set), default=0)
-    tail_target = max(tail_fraction * rest_chars, max(1, batch_size) * longest)
+    rest_ids = [i for i in pending_set if i not in skip]
+    rest_chars = sum(len(passages[i]['text']) for i in rest_ids)
+    avg_chars = rest_chars / max(1, len(rest_ids))
+    tail_target = max(tail_fraction * rest_chars, max(1, batch_size) * avg_chars)
     tail_start = len(segments)
     acc = 0
     while tail_start > 0 and acc < tail_target:
@@ -803,6 +833,7 @@ class M4BSegmentEncoder:
         segments: list[list[int]] | None = None,
         workers: int | None = None,
         workers_during_synthesis: int | None = None,
+        gain_db: float | None = None,
     ):
         if not passages:
             raise ValueError('No passages to encode.')
@@ -833,8 +864,17 @@ class M4BSegmentEncoder:
             )
         self._limit = max(1, min(self.workers, workers_during_synthesis))
         self.pause_frames = [round(SAMPLE_RATE * p['pause_ms'] / 1000) for p in passages]
-        self.probes = loudness_probe_indices(n)
-        self._probe_set = set(self.probes)
+        self.gain_db = None if gain_db is None else float(gain_db)
+        if self.gain_db is not None:
+            self.probes: list[int] = []
+            self._probe_set: set[int] = set()
+            self._probes_missing = 0
+            self.mastering_af: str | None = build_mastering_filter(self.gain_db)
+        else:
+            self.probes = loudness_probe_indices(n)
+            self._probe_set = set(self.probes)
+            self._probes_missing = len(self._probe_set)
+            self.mastering_af = None
         self._seg_of = [0] * n
         for k, seg in enumerate(self.segments):
             for i in seg:
@@ -842,11 +882,10 @@ class M4BSegmentEncoder:
         self.spans: list[tuple[int, int] | None] = [None] * n
         self._seg_missing = [len(seg) for seg in self.segments]
         self._seg_frames = [0] * len(self.segments)
-        self._probes_missing = len(self._probe_set)
         self._waiting_gain: list[int] = []
-        self.mastering_af: str | None = None
         self._cond = threading.Condition()
         self._queue: queue.Queue = queue.Queue()
+        self._probe_queue: queue.Queue = queue.Queue()
         self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=self.workers, thread_name_prefix='aac')
         self._futures: list[concurrent.futures.Future] = []
         self._procs: set[subprocess.Popen] = set()
@@ -864,6 +903,13 @@ class M4BSegmentEncoder:
             'workers_during_synthesis': self._limit,
             'segments_encoded_during_synthesis': 0,
         }
+        if self.gain_db is not None:
+            self.stats.update({
+                'gain_db': round(self.gain_db, 2),
+                'gain_source': 'voice_preset',
+                'loudness_s': 0.0,
+                'gain_ready_s': 0.0,
+            })
 
     # -- lifecycle -------------------------------------------------------------------------------
 
@@ -873,10 +919,11 @@ class M4BSegmentEncoder:
         self._t_start = time.monotonic()
         self._analyzer = threading.Thread(target=self._analysis_loop, name='chunk-analysis', daemon=True)
         self._analyzer.start()
-        # The loudness meter streams probe chunks (in fixed index order) as soon as each is analyzed,
-        # so the mastering gain is ready moments after the last probe is synthesized.
-        self._loudness_thread = threading.Thread(target=self._measure_gain, name='loudness', daemon=True)
-        self._loudness_thread.start()
+        if self.mastering_af is None:
+            # Fallback for uncalibrated custom voices: stream probe chunks in arrival order as soon
+            # as each is analyzed so the mastering gain is ready moments after the last probe finishes.
+            self._loudness_thread = threading.Thread(target=self._measure_gain, name='loudness', daemon=True)
+            self._loudness_thread.start()
         for idx in sorted(set(ready), key=lambda i: (i not in self._probe_set, i)):
             self._queue.put(int(idx))
 
@@ -904,6 +951,7 @@ class M4BSegmentEncoder:
             except OSError:
                 pass
         self._queue.put(None)
+        self._probe_queue.put(None)
         self._pool.shutdown(wait=True, cancel_futures=True)
         if self._analyzer is not None:
             self._analyzer.join(timeout=10)
@@ -1024,11 +1072,13 @@ class M4BSegmentEncoder:
                 proc.kill()
             except OSError:
                 pass
+        self._probe_queue.put(None)
 
     def _analysis_loop(self):
         while True:
             idx = self._queue.get()
             if idx is None or self._aborted:
+                self._probe_queue.put(None)
                 return
             if self.spans[idx] is not None:
                 continue
@@ -1042,6 +1092,9 @@ class M4BSegmentEncoder:
                 self.spans[idx] = span
                 if idx in self._probe_set:
                     self._probes_missing -= 1
+                    self._probe_queue.put((idx, span))
+                    if self._probes_missing == 0:
+                        self._probe_queue.put(None)
                     self._cond.notify_all()
                 k = self._seg_of[idx]
                 self._seg_missing[k] -= 1
@@ -1054,15 +1107,16 @@ class M4BSegmentEncoder:
                 self._submit(ready_segment)
 
     def _iter_probe_pcm(self):
-        for idx in self.probes:
-            with self._cond:
-                while self.spans[idx] is None and not self._aborted:
-                    self._cond.wait()
-                if self._aborted:
-                    return
-                start_f, end_f = self.spans[idx]
+        seen = 0
+        total = len(self._probe_set)
+        while seen < total:
+            item = self._probe_queue.get()
+            if item is None or self._aborted:
+                return
+            idx, (start_f, end_f) = item
             pcm = read_wav_pcm(self.chunk_paths[idx])
             yield apply_cosine_fades(pcm[start_f * 2:end_f * 2], sample_rate=SAMPLE_RATE)
+            seen += 1
 
     def _measure_gain(self):
         t0 = time.monotonic()
@@ -1085,6 +1139,7 @@ class M4BSegmentEncoder:
                 'in_lufs': in_lufs,
                 'in_true_peak': in_tp,
                 'gain_db': round(gain_db, 2),
+                'gain_source': 'ebur128_probe',
                 'loudness_s': round(time.monotonic() - t0, 3),
                 'gain_ready_s': round(time.monotonic() - self._t_start, 3),
             })
@@ -1198,6 +1253,7 @@ def encode_m4b(
     chapter_titles: list[str] | None = None,
     cover_path: Path | None = None,
     out_chapters: list[dict] | None = None,
+    gain_db: float | None = None,
 ) -> float:
     """Master and encode an already-synthesized book (every chunk on disk) into a chaptered M4B."""
     del frame_counts  # durations come from the trimmed chunk audio itself
@@ -1210,6 +1266,7 @@ def encode_m4b(
         author=author,
         chapter_titles=chapter_titles,
         cover_path=cover_path,
+        gain_db=gain_db,
     )
     encoder.synthesis_done()
     encoder.start(range(len(passages)))
@@ -1500,6 +1557,11 @@ def synthesize_book(
     if pipelined_encode is None:
         pipelined_encode = os.environ.get('AUDIOBOOK_PIPELINED_ENCODE', '1').strip().lower() not in ('0', 'false', 'no')
     chapter_titles = [c.get('title', '') for c in (metadata.get('chapters') or [])]
+    static_gain_db = resolve_voice_gain_db(
+        voice,
+        speaker_mode=str(getattr(batch_engine, 'speaker_mode', 'reference')),
+        zac_path=str(getattr(batch_engine, 'zac_path', '')),
+    )
     encoder = M4BSegmentEncoder(
         work_dir,
         passages,
@@ -1509,6 +1571,7 @@ def synthesize_book(
         author=metadata.get('author', ''),
         chapter_titles=chapter_titles,
         cover_path=cover_path,
+        gain_db=static_gain_db,
     )
     # Overlap mastering + AAC encoding with GPU synthesis: finished segments are encoded on CPU the
     # GPU feeder leaves idle instead of after synthesis, while the GPU sits idle.
