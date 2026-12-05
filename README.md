@@ -12,6 +12,23 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
   </picture>
 </p>
 
+The CPU prepares the text and packages the audio; everything in between runs on the GPU:
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg?v=1" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/architecture-light.svg?v=1" />
+    <img alt="Pipeline: on the CPU the EPUB is split into passages; on the GPU the backbone language model and the sampler run a decode loop over up to 256 passages at once, conditioned on a narrator voice encoded once, and the vocoder turns the tokens into 44.1 kHz audio; back on the CPU the audio is mastered and encoded into a chaptered M4B." src="assets/architecture-light.svg?v=1" width="100%" />
+  </picture>
+</p>
+
+- **EPUB → passages:** chapters are split into passages of up to ~420 characters, with a pause length chosen for each sentence, paragraph and chapter break.
+- **Narrator voice:** the voice is pre-encoded once into a ~40 KB codes file. Its KV cache is computed once at startup and shared by every passage.
+- **Backbone LM:** ZONOS3-Mini's language model (gated-delta-net and attention layers, a mixture-of-experts FFN, attention-residual routing). Every decode step advances up to 256 passages by one audio frame.
+- **Sampler:** picks each frame's 10 codebook tokens from the logits (repetition penalty, top-k, top-p, min-p). A frame is 1/15 s of audio.
+- **Vocoder:** the Zyphra Audio Codec (ZAC) decoder turns a finished passage's tokens into a 44.1 kHz waveform through an [inverse STFT](https://en.wikipedia.org/wiki/Short-time_Fourier_transform#Inverse_STFT). `keep2` is Zyphra's pruned 10-layer decoder, `full` the original 80-layer one.
+- **Mastering and AAC → M4B:** each passage gets a high-pass, the voice's calibrated gain and a true-peak limiter, and the book is AAC-encoded in segments on spare CPU cores while later chapters synthesize.
+
 On a scale-to-zero GPU every book also pays for a cold boot. `zonos3-audiobook` is ready to synthesize 5–8 s after it starts, where `sglang-omni` needs 3–4 minutes, so it reaches full speed on short books too:
 
 <p>
@@ -30,32 +47,13 @@ The fast boot comes from leaving out what an offline audiobook pipeline never us
 
 ## Contents
 
-- [1. Where the GPU time goes](#1-where-the-gpu-time-goes)
-- [2. Continuous CUDA batching](#2-continuous-cuda-batching)
-- [3. The decode loop on the GPU](#3-the-decode-loop-on-the-gpu)
-- [4. The vocoder on the GPU](#4-the-vocoder-on-the-gpu)
-- [5. Quality](#5-quality)
+- [1. The baseline: batched ggml-cuda](#1-the-baseline-batched-ggml-cuda)
+- [2. Bottleneck: host round trips → the decode loop on the GPU](#2-bottleneck-host-round-trips--the-decode-loop-on-the-gpu)
+- [3. Bottleneck: the vocoder → the vocoder on the GPU](#3-bottleneck-the-vocoder--the-vocoder-on-the-gpu)
+- [4. Summary](#4-summary)
 - [Quickstart](#quickstart) · [Samples](#samples) · [Tried and dropped](#tried-and-dropped)
 
-## 1. Where the GPU time goes
-
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-time-steps-dark.svg?v=1" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/gpu-time-steps-light.svg?v=1" />
-    <img alt="Milliseconds of L4 GPU time per second of audio after each optimization step, keep2 decoder. Step 1, continuous batching with CPU sampling: 5.79 ms, half of it host-GPU transfers and idle waiting on the host. Step 2, decode loop on the GPU: 3.84 ms, now bound by the vocoder at 57%. Step 3, vocoder on the GPU: 2.75 ms, backbone and vocoder balanced. sglang-omni: 4.26 ms." src="assets/gpu-time-steps-light.svg?v=1" width="100%" />
-  </picture>
-</p>
-
-The engine got here in three steps, each aimed at the largest block left by the one before it. Every bar is milliseconds of GPU time per second of audio, split by pipeline stage (top row) and kernel family (bottom row). For comparison, `sglang-omni` spends 4.26 ms and Zyphra's own server 39 ms.
-
-1. **Continuous batching** (5.79 ms, 173× real time): half of the GPU's time is spent copying logits and spectra to the CPU or waiting for the CPU to sample from them.
-2. **The decode loop on the GPU** (3.84 ms, 261×): sampling never leaves the GPU and the backbone's small kernels are fused. The host round trips drop to under 1%, and the vocoder becomes the bottleneck.
-3. **The vocoder on the GPU** (2.75 ms, 364×): whole passages are decoded on the device in F16, which also lets the backbone run 256 slots instead of 128. The backbone and the vocoder now split the GPU roughly evenly.
-
-<sub>Each step was rebuilt from this repository's history and run back to back on the 16.5 h book in one Modal L4 container (3.72 vCPU); totals are scaled so the last step matches the 363.7× headline run. Stage shares come from a 20 s Nsight Systems trace of each step: GPU activities that overlap share each instant equally, and host-device copies only count while no kernel is running.</sub>
-
-## 2. Continuous CUDA batching
+## 1. The baseline: batched ggml-cuda
 
 Generating each audio frame reads the backbone's weights out of GPU memory. Running one passage at a time leaves the L4 memory-bandwidth-bound; keeping hundreds of passages in flight amortizes every weight read across all of them.
 
@@ -71,48 +69,87 @@ Fixed batches stall on books because short dialogue finishes long before dense p
 
 Because the whole book shares one narrator voice, the voice prompt's [KV cache](https://huggingface.co/docs/transformers/kv_cache) is computed once on the GPU and reused by every slot, which cuts prefill by **3.1×**. Each slot's KV cache is sized to the longest passage it can hold (`slot_cap = 1,536` rows vs. `sglang-omni`'s `8,192`), so 256 slots peak at **4.5 GB** of VRAM with `keep2` and **6.5 GB** with `full`; `sglang-omni` uses **20.0 GB** at 64 requests on the same 24 GB L4.
 
-Batching alone, with sampling and the vocoder's iSTFT still on the CPU, synthesizes the book at **173×** real time (step 1 in the chart). But every decode step copies each slot's ~41,000 logits back to the host (about 21 MB at 128 slots), and the backbone waits for that copy and for the CPU to sample before it can start the next step: transfers and idle gaps take half of the GPU's time.
+That is the baseline: the model on stock ggml-cuda with 128 continuously batched slots, and sampling and the end of the vocoder still on the CPU. It synthesizes the book at **173×** real time, and the GPU spends half of its time not computing:
 
-## 3. The decode loop on the GPU
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/step-1-dark.svg?v=1" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/step-1-light.svg?v=1" />
+    <img alt="Baseline: 5.79 ms of L4 GPU time per second of audio, 173x real time. Backbone 27%, vocoder 22%, host-GPU copies 32%, GPU idle 18%. Bottleneck: host-GPU copies and GPU idle." src="assets/step-1-light.svg?v=1" width="100%" />
+  </picture>
+</p>
 
-ZONOS3-Mini's backbone mixes gated-delta-net (GDN) layers, attention and a mixture-of-experts FFN, and routes between layers with attention residuals (AttnRes). At hundreds of slots a decode step is dozens of small kernels per layer, so the gains come from removing round trips through memory and through the host rather than from faster matmuls. The decode graph and a handful of small ggml-cuda patches (`servers/ggml/patches/README.md` in `cpp/optimize.patch` lists each one) do the following:
+Every decode step copies each slot's ~41,000 logits to the host (about 21 MB at 128 slots), and the backbone can't start the next step until the CPU has sampled from them and sent the tokens back.
 
-- **AttnRes:** layer outputs are written once into fixed source-major stacks instead of being re-concatenated before every route. The score projection is fused with the stack writes, and the softmax, weighted source sum and the next layer's input RMS norm run as one kernel.
-- **GDN:** the short convolution, its SiLU and the shift of the convolution history run as one kernel, and the recurrent state is updated in place.
-- **MoE:** the expert matmuls stay on ggml's MMF tensor-core kernels up to 512 columns (upstream falls back at 128), and their grid runs an expert's column tiles back to back while its weights are still in L2. The router's per-token expert-weight gather uses one thread per value instead of a 256-thread block per row.
-- **Sampler:** every step produces about 4,100 logits for each of the 10 codebooks of every slot. Instead of copying them to the host, one kernel per (slot, codebook) row reads the raw logits once into registers, applies the repetition penalty, finds the top-k with an in-register radix select, applies the logit softcap only to the survivors (softcap is monotonic, so it can't change which ones survive), and runs temperature, softmax, top-p, min-p and the multinomial draw. The random draws still come from each slot's own seeded generator.
-- **One step ahead:** the sampled frame is written straight into the next step's inputs, so the host launches step *t+1* before it reads step *t*'s tokens and the GPU never waits for the CPU.
+## 2. Bottleneck: host round trips → the decode loop on the GPU
 
-Together these take the GPU from 5.79 to **3.84 ms** per second of audio (**173× → 261×**), already below `sglang-omni`'s 4.26 ms. The host round trips fall from half of the GPU's time to under 1%. The vocoder had been running in those gaps while the backbone waited on the host; with the gaps gone it competes with the backbone directly and takes 57% of the GPU, which makes it the next bottleneck.
+The fix is to keep the whole decode loop on the device, so the GPU never waits for the host:
 
-## 4. The vocoder on the GPU
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/decode-loop-dark.svg?v=1" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/decode-loop-light.svg?v=1" />
+    <img alt="One decode step before and after. Before: the GPU runs a backbone step, copies 21 MB of logits to the host and sits idle while the CPU samples the next tokens and sends them back. After: the sampler runs on the GPU and feeds the next backbone step directly, so steps run back to back; only the token ids go to the CPU and nothing waits for them." src="assets/decode-loop-light.svg?v=1" width="100%" />
+  </picture>
+</p>
 
-ZONOS3-Mini synthesizes speech in two stages: the language model predicts discrete acoustic tokens, and the Zyphra Audio Codec (ZAC) decodes them into a 44.1 kHz waveform through an [inverse short-time Fourier transform (iSTFT)](https://en.wikipedia.org/wiki/Short-time_Fourier_transform#Inverse_STFT).
+- **A fused GPU sampler:** one kernel per (slot, codebook) row reads the ~4,100 raw logits once into registers, applies the repetition penalty, finds the top-k with an in-register radix select, applies the logit softcap only to the survivors (softcap is monotonic, so it can't change which ones survive), and runs temperature, softmax, top-p, min-p and the multinomial draw. The random draws still come from each slot's own seeded generator.
+- **One step ahead:** the sampled frame is written straight into the next step's inputs, so the host launches step *t+1* before it reads step *t*'s tokens.
+- **Fewer, larger backbone kernels:** at hundreds of slots a decode step is dozens of small kernels per layer, so the remaining gains come from removing round trips through memory. The attention-residual routing writes layer outputs once into fixed stacks and runs its softmax, weighted sum and the next RMS norm as one kernel; the gated-delta-net's short convolution, SiLU and history shift are one kernel; and the MoE expert matmuls stay on tensor cores up to 512 columns. `servers/ggml/patches/README.md` in `cpp/optimize.patch` lists each ggml-cuda patch.
 
-Each finished passage is decoded entirely on the device in chunks of up to 64 frames (~3.7 s), replayed as CUDA graphs (`zac-gpu-head.cu`):
+The host round trips drop from half of the GPU's time to under 1%, and the GPU time per second of audio falls from 5.79 to **3.84 ms** (**261×**), already below `sglang-omni`'s 4.26 ms:
 
-- Activations are F16 with an F32 residual stream, so the decoder's matmuls run on tensor cores. Residual adds, norms, GELU and the ConvNeXt depthwise convolution are fused kernels.
-- The iSTFT is an F16 DFT matmul with F32 accumulation, followed by overlap-add, the window-envelope division, the band mixer and the 44,160 → 44,100 Hz resampler on the GPU. The host waits once per passage and copies down only the finished PCM.
-- **Two persistent vocoder CUDA streams** share one read-only copy of the weights and decode finished passages alongside the next backbone step; more streams starve the backbone's prefill on a 4-vCPU host. With the vocoder off the host, the backbone can keep **256 slots** fed.
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/step-2-dark.svg?v=1" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/step-2-light.svg?v=1" />
+    <img alt="Decode loop on the GPU: 3.84 ms of L4 GPU time per second of audio, 261x real time, down from 5.79 ms. Backbone 43%, vocoder 57%. Bottleneck: vocoder." src="assets/step-2-light.svg?v=1" width="100%" />
+  </picture>
+</p>
+
+The vocoder used to run in the gaps while the backbone waited on the host. With the gaps gone it competes with the backbone directly and takes 57% of the GPU.
+
+## 3. Bottleneck: the vocoder → the vocoder on the GPU
+
+The baseline vocoder runs the ZAC decoder as an F32 ggml graph per chunk of frames, copies each chunk's output to the host, and finishes the waveform there (overlap-add, band mixer, 44,160 → 44,100 Hz resampler). The new one decodes the whole passage on the device and copies down only the finished audio:
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/vocoder-dark.svg?v=1" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/vocoder-light.svg?v=1" />
+    <img alt="The vocoder before and after. Before: the GPU decodes a passage chunk by chunk and copies every chunk to the host, where the CPU runs the overlap-add and the resampler. After: decoder, inverse STFT, overlap-add and resampler all run on the GPU for the whole passage, and the host receives only the finished audio, once." src="assets/vocoder-light.svg?v=1" width="100%" />
+  </picture>
+</p>
+
+- **F16 on tensor cores:** activations are F16 with an F32 residual stream, so the decoder's matmuls run on tensor cores. Residual adds, norms, GELU and the ConvNeXt depthwise convolution are fused kernels.
+- **The waveform on the GPU:** the iSTFT is an F16 DFT matmul with F32 accumulation, followed by overlap-add, the window-envelope division, the band mixer and the resampler. Chunks of up to 64 frames are replayed as CUDA graphs, and the host waits once per passage (`zac-gpu-head.cu`).
+- **Two vocoder streams** share one read-only copy of the weights and decode finished passages alongside the next backbone step; more streams starve the backbone's prefill on a 4-vCPU host. With the vocoder off the host, the backbone keeps **256 slots** fed instead of 128.
 
 `ZONOS3_STRICT_F32=1` decodes in F32 with the unfused kernels, bit-identical to the reference path. The F16 vocoder's log-spectral distance to that reference is lower than the distance between two F32 decodes that only differ in chunk size (0.070 vs. 0.076 for `keep2`, 0.053 vs. 0.060 for `full`).
 
-This takes the GPU from 3.84 to **2.75 ms** per second of audio (**261× → 364×**). The backbone (prefill, decode and sampling) now takes 55% of the GPU and the vocoder 45%, and the GPU is idle less than 1% of the time.
+The GPU time per second of audio falls from 3.84 to **2.75 ms** (**364×**):
 
-What's left is hard to shrink without quantization: the largest backbone kernel, the gated-delta-net recurrence, already runs at 87% of the L4's DRAM bandwidth, and the vocoder's time is mostly tensor-core matmuls.
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/step-3-dark.svg?v=1" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/step-3-light.svg?v=1" />
+    <img alt="Vocoder on the GPU: 2.75 ms of L4 GPU time per second of audio, 364x real time, down from 3.84 ms. Backbone 55%, vocoder 45%, GPU idle 1%." src="assets/step-3-light.svg?v=1" width="100%" />
+  </picture>
+</p>
 
-## 5. Quality
+## 4. Summary
 
-Measured on an L4 (Modal, 3.72 vCPU) with the British narrator `rupert`. Synthesis is the first 16.5 h (5,558 passages) of a novel; quality is Whisper word error rate, WavLM speaker similarity to the reference voice and UTMOS on 361 of those passages; EPUB→M4B is the whole 23.7 h book from process start to finished file with the default AAC encoder.
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/summary-dark.svg?v=1" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/summary-light.svg?v=1" />
+    <img alt="L4 GPU time per second of audio after each step: 1, baseline: 5.79 ms, 173x real time; 2, decode loop on the GPU: 3.84 ms, 261x; 3, vocoder on the GPU: 2.75 ms, 364x. sglang-omni for reference: 4.26 ms." src="assets/summary-light.svg?v=1" width="100%" />
+  </picture>
+</p>
 
-| Engine · tier | Synthesis (warm / incl. boot) | EPUB→M4B | VRAM | WER | Speaker sim. | UTMOS |
-|---|---:|---:|---:|---:|---:|---:|
-| `sglang-omni` · full | 99.0× / 71.1× | — | 18.4 GB | 3.73% | 97.13 | 4.469 |
-| **`zonos3-audiobook` · full** | **135.1× / 132.6×** | **129.1×** | 6.5 GB | 3.89% | 97.25 | 4.454 |
-| `sglang-omni` · keep2 | 234.8× / 130.8× | — | 20.0 GB | 3.63% | 97.02 | 4.440 |
-| **`zonos3-audiobook` · keep2** | **363.7× / 347.7×** | **326.8×** | 4.5 GB | 3.76% | 97.10 | 4.424 |
+Each step removed the largest block left by the one before it: first the host round trips, then the vocoder's share. The backbone and the vocoder now split the GPU roughly evenly and the GPU is idle less than 1% of the time. What's left is hard to shrink without quantization: the largest backbone kernel, the gated-delta-net recurrence, already runs at 87% of the L4's DRAM bandwidth, and the vocoder's time is mostly tensor-core matmuls. Both tiers keep the unquantized F16 backbone and F16 KV cache, and Whisper word error rate, WavLM speaker similarity and UTMOS stay within run-to-run noise of `sglang-omni` (`keep2`: 3.76% vs. 3.63% WER, 97.10 vs. 97.02 similarity, 4.42 vs. 4.44 UTMOS).
 
-Both tiers use the unquantized F16 backbone and F16 KV cache (the same precision as `sglang-omni`'s BF16 weights). Sampling is stochastic and Whisper sometimes mishears names, so WER moves by a few tenths of a point between runs: two builds that differ only in float rounding scored 3.76% and 4.10% on `keep2`, and the build before the latest round of optimizations 3.55%. ZONOS3-Mini also occasionally ends a passage early (about 0.16% of passages over two seeds of the whole book, the same rate before and after these optimizations).
+<sub>Each step was rebuilt from this repository's history and run back to back on the 16.5 h book (5,558 passages, narrator `rupert`) in one Modal L4 container (3.72 vCPU); totals are scaled so the last step matches the 363.7× headline run. Stage shares come from a 20 s Nsight Systems trace of each step: GPU activities that overlap share each instant equally, and host-device copies only count while no kernel is running.</sub>
 
 ## Quickstart
 

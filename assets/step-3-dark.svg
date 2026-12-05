@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 80" width="896" height="80" role="img" aria-label="Step 3, Vocoder on the GPU: 2.75 ms of L4 GPU time per second of audio, 364x real time. Backbone 55%, Vocoder 45%, Host-GPU copies 0%, GPU idle 1%. Down from 3.84 ms.">
+  <title>Step 3, Vocoder on the GPU: 2.75 ms of L4 GPU time per second of audio, 364x real time. Backbone 55%, Vocoder 45%, Host-GPU copies 0%, GPU idle 1%. Down from 3.84 ms.</title>
+  <defs><pattern id="idle" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#171b22" /><rect width="3.0" height="6" fill="#30363d" /></pattern></defs>
+  <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
+  <text x="0" y="21"><tspan font-size="21" font-weight="800" fill="#e6edf3">2.75 ms</tspan><tspan dx="8" font-size="13" font-weight="500" fill="#9198a1">of GPU time per second of audio</tspan></text>
+  <text x="896.0" y="21.0" text-anchor="end" font-size="15" font-weight="700" fill="#e6edf3">364× real time</text>
+  <rect x="0.0" y="32.0" width="222.0" height="44.0" rx="4" fill="#35a877" />
+  <text x="9.0" y="58.7" font-size="13" fill="#0d1117"><tspan font-weight="700">Backbone</tspan><tspan dx="7" font-weight="500">55%</tspan></text>
+  <rect x="224.0" y="32.0" width="181.7" height="44.0" rx="4" fill="#c4922a" />
+  <text x="233.0" y="58.7" font-size="13" fill="#0d1117"><tspan font-weight="700">Vocoder</tspan><tspan dx="7" font-weight="500">45%</tspan></text>
+  <rect x="407.7" y="32.0" width="1.0" height="44.0" rx="4" fill="url(#idle)" />
+  <rect x="412.7" y="33.0" width="158.8" height="42.0" rx="4" fill="none" stroke="#9198a1" stroke-width="1.2" stroke-dasharray="4,4" opacity="0.7" />
+  <text x="492.1" y="58.7" text-anchor="middle" font-size="13" font-weight="600" fill="#9198a1">was 3.84 ms</text>
+</svg>

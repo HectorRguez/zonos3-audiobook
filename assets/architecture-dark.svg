@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 238" width="896" height="238" role="img" aria-label="Pipeline: on the CPU the EPUB is split into passages of up to 420 characters; on the GPU the backbone language model and the sampler run a decode loop over up to 256 passages at once, 10 tokens per audio frame, conditioned on a narrator voice encoded once, and the vocoder turns the tokens into 44.1 kHz audio; back on the CPU the audio is mastered and encoded to AAC in a chaptered M4B on spare cores.">
+  <title>Pipeline: on the CPU the EPUB is split into passages of up to 420 characters; on the GPU the backbone language model and the sampler run a decode loop over up to 256 passages at once, 10 tokens per audio frame, conditioned on a narrator voice encoded once, and the vocoder turns the tokens into 44.1 kHz audio; back on the CPU the audio is mastered and encoded to AAC in a chaptered M4B on spare cores.</title>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 Z" fill="#9198a1" /></marker></defs>
+  <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
+  <rect x="150.0" y="20.0" width="446.0" height="138.0" rx="10" fill="#122021" stroke="#245d48" stroke-width="1.2" />
+  <text x="162.0" y="40.0" font-size="12.5" font-weight="800" fill="#3fb984" letter-spacing="0.8">GPU</text>
+  <text x="2.0" y="66.0" font-size="12.5" font-weight="800" fill="#9198a1" letter-spacing="0.8">CPU</text>
+  <text x="618.0" y="66.0" font-size="12.5" font-weight="800" fill="#9198a1" letter-spacing="0.8">CPU</text>
+  <rect x="0.0" y="76.0" width="130.0" height="70.0" rx="6" fill="#161b22" stroke="#484f58" stroke-width="1.3" />
+  <text x="65.0" y="99.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e6edf3">EPUB → passages</text>
+  <text x="65.0" y="115.6" text-anchor="middle" font-size="12" font-weight="500" fill="#e6edf3" opacity="0.92">up to 420</text>
+  <text x="65.0" y="131.6" text-anchor="middle" font-size="12" font-weight="500" fill="#e6edf3" opacity="0.92">characters each</text>
+  <rect x="158.0" y="76.0" width="130.0" height="70.0" rx="6" fill="#35a877" />
+  <text x="223.0" y="99.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0d1117">Backbone LM</text>
+  <text x="223.0" y="115.6" text-anchor="middle" font-size="12" font-weight="500" fill="#0d1117" opacity="0.92">256 passages</text>
+  <text x="223.0" y="131.6" text-anchor="middle" font-size="12" font-weight="500" fill="#0d1117" opacity="0.92">at once</text>
+  <rect x="308.0" y="76.0" width="130.0" height="70.0" rx="6" fill="#35a877" />
+  <text x="373.0" y="99.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0d1117">Sampler</text>
+  <text x="373.0" y="115.6" text-anchor="middle" font-size="12" font-weight="500" fill="#0d1117" opacity="0.92">next frame:</text>
+  <text x="373.0" y="131.6" text-anchor="middle" font-size="12" font-weight="500" fill="#0d1117" opacity="0.92">10 tokens</text>
+  <rect x="458.0" y="76.0" width="130.0" height="70.0" rx="6" fill="#c4922a" />
+  <text x="523.0" y="99.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0d1117">Vocoder</text>
+  <text x="523.0" y="115.6" text-anchor="middle" font-size="12" font-weight="500" fill="#0d1117" opacity="0.92">tokens to</text>
+  <text x="523.0" y="131.6" text-anchor="middle" font-size="12" font-weight="500" fill="#0d1117" opacity="0.92">44.1 kHz audio</text>
+  <rect x="616.0" y="76.0" width="130.0" height="70.0" rx="6" fill="#161b22" stroke="#484f58" stroke-width="1.3" />
+  <text x="681.0" y="99.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e6edf3">Mastering</text>
+  <text x="681.0" y="115.6" text-anchor="middle" font-size="12" font-weight="500" fill="#e6edf3" opacity="0.92">gain and</text>
+  <text x="681.0" y="131.6" text-anchor="middle" font-size="12" font-weight="500" fill="#e6edf3" opacity="0.92">limiter</text>
+  <rect x="766.0" y="76.0" width="130.0" height="70.0" rx="6" fill="#161b22" stroke="#484f58" stroke-width="1.3" />
+  <text x="831.0" y="99.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e6edf3">AAC → M4B</text>
+  <text x="831.0" y="115.6" text-anchor="middle" font-size="12" font-weight="500" fill="#e6edf3" opacity="0.92">encoded on</text>
+  <text x="831.0" y="131.6" text-anchor="middle" font-size="12" font-weight="500" fill="#e6edf3" opacity="0.92">spare cores</text>
+  <path d="M133.0,111.0 L154.0,111.0" fill="none" stroke="#9198a1" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)" />
+  <path d="M291.0,111.0 L304.0,111.0" fill="none" stroke="#9198a1" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)" />
+  <path d="M441.0,111.0 L454.0,111.0" fill="none" stroke="#9198a1" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)" />
+  <path d="M591.0,111.0 L612.0,111.0" fill="none" stroke="#9198a1" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)" />
+  <path d="M749.0,111.0 L762.0,111.0" fill="none" stroke="#9198a1" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)" />
+  <path d="M373.0,73.0 L373.0,60.0 Q373.0,52.0 365.0,52.0 L231.0,52.0 Q223.0,52.0 223.0,60.0 L223.0,72.0" fill="none" stroke="#9198a1" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)" />
+  <text x="298.0" y="44.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9198a1">decode loop</text>
+  <rect x="158.0" y="182.0" width="130.0" height="54.0" rx="6" fill="#161b22" stroke="#484f58" stroke-width="1.3" />
+  <text x="223.0" y="205.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e6edf3">Narrator voice</text>
+  <text x="223.0" y="221.6" text-anchor="middle" font-size="12" font-weight="500" fill="#e6edf3" opacity="0.92">encoded once</text>
+  <path d="M223.0,179.0 L223.0,150.0" fill="none" stroke="#9198a1" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)" />
+</svg>
