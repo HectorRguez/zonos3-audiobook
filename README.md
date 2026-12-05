@@ -1,8 +1,10 @@
 # zonos3-audiobook
 
-Online speech servers like `zonos3-server` and [sglang-omni](https://github.com/sgl-project/sglang-omni) (the high-throughput serving backend Zyphra recommends for ZONOS3-Mini) are built to stay warm 24/7 and handle live voice-cloning requests with low time-to-first-audio.
+Zyphra's online speech server, `zonos3-server`, is ready in 1–3 s but synthesizes at 26× real time (8 concurrent requests). Zyphra recommends [sglang-omni](https://github.com/sgl-project/sglang-omni) for high-throughput applications, but it is built to stay warm 24/7: a cold start takes 3–4 minutes on its ~19 GB image.
 
-Offline audiobook generation is a different workload: one narrator voice, thousands of passages known upfront, and scale-to-zero GPUs. We compile a single C++/ggml-cuda binary tailored for this use case. On an NVIDIA L4 it synthesizes a 16.5-hour book at **364× real time** with the pruned `keep2` decoder and **135×** with Zyphra's full decoder, with unquantized F16 weights and the same quality as the reference implementations.
+The goal of this project is `sglang-omni`'s throughput with the C++ server's boot.
+
+We present one stripped C++/ggml-cuda binary, with no PyTorch or Python ML runtime and none of the voice-cloning models a live server loads. It is ready in about 8 s from a 2.2 GB image with the weights bundled (3.8 GB with the `full` decoder).
 
 <p>
   <picture>
@@ -14,17 +16,16 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
 
 <sub>NVIDIA L4 · Synthesis throughput on a 16.5 h book (× real time, warm)</sub>
 
-On a scale-to-zero GPU every book also pays for a cold boot. Zyphra's own C++/ggml-cuda server, `zonos3-server`, is ready in 1–3 s but synthesizes at 26× real time (8 concurrent requests); `sglang-omni` reaches 235× but takes over three minutes to start, from a ~19 GB image before weights. The goal of this project is `sglang-omni`'s throughput with the C++ server's boot:
+## Contents
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/boot-dark.svg?v=2" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/boot-light.svg?v=2" />
-    <img alt="Boot time on an NVIDIA L4: Zyphra zonos3-server is ready in 1.3 s and runs at 26x real time; sglang-omni keep2 needs 202 s and runs at 235x; zonos3-audiobook keep2 is ready in 7.5 s and runs at 364x." src="assets/boot-light.svg?v=2" width="100%" />
-  </picture>
-</p>
+- [1. Architecture](#1-architecture)
+- [2. Continuous batching](#2-continuous-batching)
+- [3. The decode loop on the GPU](#3-the-decode-loop-on-the-gpu)
+- [4. The vocoder on the GPU](#4-the-vocoder-on-the-gpu)
+- [5. Summary](#5-summary)
+- [Quickstart](#quickstart) · [Samples](#samples) · [Tried and dropped](#tried-and-dropped)
 
-`zonos3-audiobook` is one stripped C++/ggml-cuda binary, with no PyTorch or Python ML runtime and none of the voice-cloning models a live server loads. It is ready in about 8 s from a 2.2 GB image with the weights bundled (3.8 GB with the `full` decoder).
+## 1. Architecture
 
 <p>
   <picture>
@@ -36,15 +37,7 @@ On a scale-to-zero GPU every book also pays for a cold boot. Zyphra's own C++/gg
 
 The CPU splits the EPUB into passages and packages the audio; everything in between runs on the GPU. The narrator voice is encoded once, and its KV cache is shared by every passage. Each decode step of ZONOS3-Mini's backbone (gated-delta-net and attention layers with a mixture-of-experts FFN) advances up to 256 passages by one frame, 1/15 s of audio, and the sampler picks that frame's 10 codebook tokens. When a passage finishes, the ZAC vocoder turns its tokens into a 44.1 kHz waveform (`keep2` is Zyphra's pruned 10-layer decoder, `full` the original 80-layer one), which is mastered and AAC-encoded into a chaptered M4B on spare CPU cores.
 
-## Contents
-
-- [1. Continuous batching](#1-continuous-batching)
-- [2. The decode loop on the GPU](#2-the-decode-loop-on-the-gpu)
-- [3. The vocoder on the GPU](#3-the-vocoder-on-the-gpu)
-- [4. Summary](#4-summary)
-- [Quickstart](#quickstart) · [Samples](#samples) · [Tried and dropped](#tried-and-dropped)
-
-## 1. Continuous batching
+## 2. Continuous batching
 
 The starting point is Zyphra's `zonos3-server` on stock ggml-cuda, synthesizing one passage at a time: **6.4×** real time, with the GPU idle 78% of the time.
 
@@ -72,7 +65,7 @@ Because the whole book shares one narrator voice, the voice prompt's [KV cache](
 
 With 128 continuously batched slots in a dedicated batch binary (`zonos3-batch`), the GPU time per second of audio falls from 155 to **5.79 ms** and the book synthesizes at **173×** real time, within reach of `sglang-omni`'s 235×.
 
-## 2. The decode loop on the GPU
+## 3. The decode loop on the GPU
 
 After batching, half of the GPU's time goes to round trips through the host:
 
@@ -100,7 +93,7 @@ Every decode step copies each slot's ~41,000 logits to the host (about 21 MB at 
 
 The host round trips drop from half of the GPU's time to under 1%, and the GPU time per second of audio falls from 5.79 to **3.84 ms** (**261×**), already below `sglang-omni`'s 4.26 ms.
 
-## 3. The vocoder on the GPU
+## 4. The vocoder on the GPU
 
 The vocoder used to run in the gaps while the backbone waited on the host. With the gaps gone, it competes with the backbone directly and takes 57% of the GPU:
 
@@ -130,7 +123,7 @@ Until now the ZAC decoder ran as an F32 ggml graph per chunk of frames, copying 
 
 The GPU time per second of audio falls from 3.84 to **2.75 ms** (**364×**).
 
-## 4. Summary
+## 5. Summary
 
 <p>
   <picture>
