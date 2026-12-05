@@ -6,9 +6,19 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-benchmarks-dark.svg?v=7" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/gpu-benchmarks-light.svg?v=7" />
-    <img alt="Warm synthesis throughput of a 16.5-hour book on an NVIDIA L4, with ticks for throughput including cold boot, comparing ebook2audiobook, the Zyphra server, sglang-omni and zonos3-audiobook" src="assets/gpu-benchmarks-light.svg?v=7" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-benchmarks-dark.svg?v=8" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/gpu-benchmarks-light.svg?v=8" />
+    <img alt="Warm synthesis throughput of a 16.5-hour book on an NVIDIA L4, comparing ebook2audiobook, the Zyphra server, sglang-omni and zonos3-audiobook" src="assets/gpu-benchmarks-light.svg?v=8" width="100%" />
+  </picture>
+</p>
+
+On a scale-to-zero GPU every book also pays for a cold boot. `zonos3-audiobook` is ready in 5–8 s where `sglang-omni` needs 3–4 minutes, so from a cold container the `keep2` tier finishes the same book in under 3 minutes:
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/cold-start-dark.svg?v=1" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/cold-start-light.svg?v=1" />
+    <img alt="Wall-clock time from a cold container to the last passage of a 16.5-hour book on an NVIDIA L4. sglang-omni full 14:01 (237 s boot), zonos3-audiobook full 7:28 (8 s boot), sglang-omni keep2 7:36 (202 s boot), zonos3-audiobook keep2 2:51 (7 s boot)" src="assets/cold-start-light.svg?v=1" width="100%" />
   </picture>
 </p>
 
@@ -72,13 +82,13 @@ Each finished passage is decoded entirely on the device in chunks of up to 64 fr
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-time-dark.svg?v=1" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/gpu-time-light.svg?v=1" />
-    <img alt="Milliseconds of L4 GPU time per second of audio, by pipeline stage and kernel family, for the Zyphra server, sglang-omni and zonos3-audiobook" src="assets/gpu-time-light.svg?v=1" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-time-dark.svg?v=2" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/gpu-time-light.svg?v=2" />
+    <img alt="Milliseconds of L4 GPU time per second of audio, by pipeline stage and kernel family, for the Zyphra server, sglang-omni and zonos3-audiobook" src="assets/gpu-time-light.svg?v=2" width="100%" />
   </picture>
 </p>
 
-At 256 slots, `zonos3-audiobook` spends **2.75 ms** of GPU time per second of audio, against 4.26 ms for `sglang-omni` at 64 requests and 39 ms for Zyphra's server at 8 concurrent requests. The GPU is idle 3% of the time; the rest splits almost evenly between the backbone (prefill and decode, 52%) and the vocoder (43%), with sampling at 1.4%.
+Bar widths are milliseconds of GPU wall time per second of audio, from Nsight Systems traces of a steady-state window, scaled to each engine's untraced throughput. The top strip puts all three engines on one axis; below it, each engine's top row is the pipeline stage and its bottom row the kernel family. At 256 slots, `zonos3-audiobook` spends **2.75 ms** of GPU time per second of audio, against 4.26 ms for `sglang-omni` at 64 requests and 39 ms for Zyphra's server at 8 concurrent requests. The GPU is idle 3% of the time; the rest splits almost evenly between the backbone (prefill and decode, 52%) and the vocoder (43%), with sampling at 1.4%.
 
 What's left is hard to shrink without quantization: the largest backbone kernel, the gated-delta-net recurrence, already runs at 87% of the L4's DRAM bandwidth, and the vocoder's time is mostly tensor-core matmuls.
 

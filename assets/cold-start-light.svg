@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 234" width="896" height="234" role="img" aria-label="Wall-clock time from a cold container to the last synthesized passage of a 16.5-hour book on an NVIDIA L4. sglang-omni full: 237 s boot plus 604 s synthesis, 14:01. zonos3-audiobook full: 8 s boot plus 440 s, 7:28. sglang-omni keep2: 202 s boot plus 254 s, 7:36. zonos3-audiobook keep2: 7 s boot plus 164 s, 2:51.">
+  <title>NVIDIA L4 · Cold start to last passage, 16.5 h book (wall clock)</title>
+  <defs><linearGradient id="z3-cold-peak" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1f5f4a" /><stop offset="72%" stop-color="#2d7d62" /><stop offset="100%" stop-color="#c28c2c" /></linearGradient></defs>
+  <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
+  <text x="0.0" y="16.0" font-size="12.5" font-weight="600" fill="#59636e">NVIDIA L4 · Cold start to last passage, 16.5 h book (wall clock)</text>
+  <rect x="0.0" y="31" width="10" height="10" rx="2.5" fill="#c25536" />
+  <text x="15.0" y="40.0" font-size="11.5" font-weight="600" fill="#59636e">Cold boot</text>
+  <rect x="87.4" y="31" width="10" height="10" rx="2.5" fill="#c5cdd6" />
+  <rect x="100.4" y="31" width="10" height="10" rx="2.5" fill="#1f5f4a" />
+  <text x="115.4" y="40.0" font-size="11.5" font-weight="600" fill="#59636e">Synthesis</text>
+  <g transform="translate(0,56.0)">
+    <rect x="0" y="0" width="26" height="26" rx="6" fill="#fdf3ee" stroke="#e7c3b2" stroke-width="0.75" />
+    <g stroke="#9d2f24" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 17.5 C13 14.3 10.6 13.0 8.5 12.6" fill="none" stroke-width="1.35" />
+      <path d="M12.2 14.4 C15.2 14.2 17.8 12.2 18.2 9.4" fill="none" stroke-width="1.35" />
+      <circle cx="7.2" cy="12.2" r="2.6" fill="#f0cdbc" stroke-width="1.25" />
+      <circle cx="18.3" cy="7.2" r="2.6" fill="#f0cdbc" stroke-width="1.25" />
+      <rect x="8.6" y="17.5" width="8.8" height="4.8" rx="1.1" fill="#f0cdbc" stroke-width="1.15" />
+      <path d="M10.9 19.0 L10.0 19.9 L10.9 20.8 M15.1 19.0 L16.0 19.9 L15.1 20.8 M13.4 18.8 L12.6 21.0" fill="none" stroke-width="0.95" />
+    </g>
+  </g>
+  <text x="36.0" y="73.5" font-size="13.5" font-weight="700" fill="#59636e">sglang-omni · full</text>
+  <clipPath id="z3-cold-0-56"><rect x="296.0" y="63.0" width="470.0" height="12" rx="6.0" /></clipPath>
+  <g clip-path="url(#z3-cold-0-56)"><rect x="296.0" y="63.0" width="133.4" height="12" fill="#c25536" /><rect x="428.4" y="63.0" width="337.6" height="12" fill="#c5cdd6" /></g>
+  <text x="304.0" y="72.9" font-size="10.5" font-weight="700" fill="#ffffff">237 s boot</text>
+  <text x="896.0" y="73.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">14:01 min</text>
+  <g transform="translate(0,98.0)">
+    <rect x="0" y="0" width="26" height="26" rx="6" fill="#e9f4ef" stroke="#bddcd0" stroke-width="0.75" />
+    <g transform="translate(3.8,3.7) scale(0.58)">
+      <rect x="1" y="3" width="30" height="20" rx="3.6" fill="none" stroke="#1f5f4a" stroke-width="2.2" />
+      <path fill="#1f5f4a" fill-rule="evenodd" d="M6.3 13a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0-9.4 0zM9.7 13a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0z" />
+      <path fill="#1f5f4a" fill-rule="evenodd" d="M19.7 13a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0-6.6 0zM21.7 13a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0z" />
+      <path fill="#c28c2c" stroke="#c28c2c" stroke-width="0.5" stroke-linejoin="round" d="M22 24.4h4V31l-2-1.9-2 1.9z" />
+    </g>
+  </g>
+  <text x="36.0" y="115.5" font-size="13.5" font-weight="700" fill="#1f2328">zonos3-audiobook · full (default)</text>
+  <clipPath id="z3-cold-0-98"><rect x="296.0" y="104.0" width="250.4" height="14" rx="7.0" /></clipPath>
+  <g clip-path="url(#z3-cold-0-98)"><rect x="296.0" y="104.0" width="5.4" height="14" fill="#c25536" /><rect x="300.4" y="104.0" width="245.9" height="14" fill="#1f5f4a" /></g>
+  <text x="896.0" y="115.8" text-anchor="end" font-size="14" font-weight="800" fill="#1f5f4a">7:28 min</text>
+  <line x1="0" y1="137" x2="896" y2="137" stroke="#d8dee4" stroke-width="1" stroke-dasharray="3,3" />
+  <g transform="translate(0,152.0)">
+    <rect x="0" y="0" width="26" height="26" rx="6" fill="#fdf3ee" stroke="#e7c3b2" stroke-width="0.75" />
+    <g stroke="#9d2f24" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 17.5 C13 14.3 10.6 13.0 8.5 12.6" fill="none" stroke-width="1.35" />
+      <path d="M12.2 14.4 C15.2 14.2 17.8 12.2 18.2 9.4" fill="none" stroke-width="1.35" />
+      <circle cx="7.2" cy="12.2" r="2.6" fill="#f0cdbc" stroke-width="1.25" />
+      <circle cx="18.3" cy="7.2" r="2.6" fill="#f0cdbc" stroke-width="1.25" />
+      <rect x="8.6" y="17.5" width="8.8" height="4.8" rx="1.1" fill="#f0cdbc" stroke-width="1.15" />
+      <path d="M10.9 19.0 L10.0 19.9 L10.9 20.8 M15.1 19.0 L16.0 19.9 L15.1 20.8 M13.4 18.8 L12.6 21.0" fill="none" stroke-width="0.95" />
+    </g>
+  </g>
+  <text x="36.0" y="169.5" font-size="13.5" font-weight="700" fill="#59636e">sglang-omni · keep2</text>
+  <clipPath id="z3-cold-1-152"><rect x="296.0" y="159.0" width="254.7" height="12" rx="6.0" /></clipPath>
+  <g clip-path="url(#z3-cold-1-152)"><rect x="296.0" y="159.0" width="113.8" height="12" fill="#c25536" /><rect x="408.8" y="159.0" width="141.8" height="12" fill="#c5cdd6" /></g>
+  <text x="304.0" y="168.9" font-size="10.5" font-weight="700" fill="#ffffff">202 s boot</text>
+  <text x="896.0" y="169.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">7:36 min</text>
+  <g transform="translate(0,194.0)">
+    <rect x="0" y="0" width="26" height="26" rx="6" fill="#e9f4ef" stroke="#bddcd0" stroke-width="0.75" />
+    <g transform="translate(3.8,3.7) scale(0.58)">
+      <rect x="1" y="3" width="30" height="20" rx="3.6" fill="none" stroke="#1f5f4a" stroke-width="2.2" />
+      <path fill="#1f5f4a" fill-rule="evenodd" d="M6.3 13a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0-9.4 0zM9.7 13a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0z" />
+      <path fill="#1f5f4a" fill-rule="evenodd" d="M19.7 13a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0-6.6 0zM21.7 13a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0z" />
+      <path fill="#c28c2c" stroke="#c28c2c" stroke-width="0.5" stroke-linejoin="round" d="M22 24.4h4V31l-2-1.9-2 1.9z" />
+    </g>
+  </g>
+  <text x="36.0" y="211.5" font-size="13.5" font-weight="700" fill="#1f2328">zonos3-audiobook · keep2</text>
+  <clipPath id="z3-cold-1-194"><rect x="296.0" y="200.0" width="95.4" height="14" rx="7.0" /></clipPath>
+  <g clip-path="url(#z3-cold-1-194)"><rect x="296.0" y="200.0" width="4.9" height="14" fill="#c25536" /><rect x="299.9" y="200.0" width="91.5" height="14" fill="url(#z3-cold-peak)" /></g>
+  <text x="896.0" y="211.8" text-anchor="end" font-size="14" font-weight="800" fill="#1f5f4a">2:51 min</text>
+</svg>
