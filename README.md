@@ -6,9 +6,9 @@ Offline audiobook generation is a different workload: one narrator voice, thousa
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-benchmarks-dark.svg?v=9" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/gpu-benchmarks-light.svg?v=9" />
-    <img alt="Warm synthesis throughput of a 16.5-hour book on an NVIDIA L4, comparing ebook2audiobook, the Zyphra server, sglang-omni and zonos3-audiobook" src="assets/gpu-benchmarks-light.svg?v=9" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/gpu-benchmarks-dark.svg?v=10" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/gpu-benchmarks-light.svg?v=10" />
+    <img alt="Warm synthesis throughput of a 16.5-hour book on an NVIDIA L4, comparing ebook2audiobook, the Zyphra server, sglang-omni and zonos3-audiobook" src="assets/gpu-benchmarks-light.svg?v=10" width="100%" />
   </picture>
 </p>
 
@@ -18,9 +18,9 @@ On a scale-to-zero GPU every book also pays for a cold boot. Zyphra's own C++/gg
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/boot-dark.svg?v=1" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/boot-light.svg?v=1" />
-    <img alt="Boot time on an NVIDIA L4: Zyphra zonos3-server is ready in 1.3 s and runs at 26x real time; sglang-omni keep2 needs 202 s and runs at 235x; zonos3-audiobook keep2 is ready in 7.5 s and runs at 364x." src="assets/boot-light.svg?v=1" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/boot-dark.svg?v=2" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/boot-light.svg?v=2" />
+    <img alt="Boot time on an NVIDIA L4: Zyphra zonos3-server is ready in 1.3 s and runs at 26x real time; sglang-omni keep2 needs 202 s and runs at 235x; zonos3-audiobook keep2 is ready in 7.5 s and runs at 364x." src="assets/boot-light.svg?v=2" width="100%" />
   </picture>
 </p>
 
