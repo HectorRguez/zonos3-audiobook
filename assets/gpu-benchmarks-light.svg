@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 306" width="896" height="306" role="img" aria-label="Warm synthesis throughput of a 16.5-hour book on an NVIDIA L4. ebook2audiobook 6.3x, Zyphra zonos3-server with 8 concurrent requests 25.9x, sglang-omni full 99.0x, zonos3-audiobook full 135.1x, sglang-omni keep2 234.8x, zonos3-audiobook keep2 363.7x.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 280" width="896" height="280" role="img" aria-label="Warm synthesis throughput of a 16.5-hour book on an NVIDIA L4. ebook2audiobook 6.3x, Zyphra zonos3-server with 8 concurrent requests 25.9x, sglang-omni full 99.0x, zonos3-audiobook full 135.1x, sglang-omni keep2 234.8x, zonos3-audiobook keep2 363.7x.">
   <title>NVIDIA L4 · Synthesis throughput on a 16.5 h book (× real time, warm)</title>
   <defs><linearGradient id="z3-bench-peak" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1f5f4a" /><stop offset="72%" stop-color="#2d7d62" /><stop offset="100%" stop-color="#c28c2c" /></linearGradient><pattern id="z3-ph-muted" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#eff1f4" /><rect width="2.5" height="5" fill="#c5cdd6" /></pattern><pattern id="z3-ph-ours" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#c0d2cc" /><rect width="2.5" height="5" fill="#1f5f4a" /></pattern></defs>
   <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
-  <text x="0.0" y="16.0" font-size="12.5" font-weight="600" fill="#59636e">NVIDIA L4 · Synthesis throughput on a 16.5 h book (× real time, warm)</text>
-  <g transform="translate(0,32.0)">
+  <g transform="translate(0,6.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#ebe0c8" stroke="#d8ccb0" stroke-width="0.75" />
     <g transform="translate(-1,-1) scale(0.96)">
       <rect x="4" y="6.6" width="21" height="16.2" rx="1.8" fill="#1f2326" />
@@ -30,10 +29,10 @@
       <rect x="20.9" y="8.6" width="2.0" height="1.5" rx="0.3" fill="#ef3c19" />
     </g>
   </g>
-  <text x="36.0" y="49.5" font-size="13.5" font-weight="700" fill="#59636e">ebook2audiobook · ZONOS3-Mini</text>
-  <rect x="296.0" y="39.0" width="12.0" height="12" rx="6.0" fill="#c5cdd6" />
-  <text x="896.0" y="49.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">6.3× RT</text>
-  <g transform="translate(0,74.0)">
+  <text x="36.0" y="23.5" font-size="13.5" font-weight="700" fill="#59636e">ebook2audiobook · ZONOS3-Mini</text>
+  <rect x="296.0" y="13.0" width="12.0" height="12" rx="6.0" fill="#c5cdd6" />
+  <text x="896.0" y="23.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">6.3× RT</text>
+  <g transform="translate(0,48.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#f3f5f7" stroke="#d8dee4" stroke-width="0.75" />
     <g transform="translate(4.3,6.0) scale(0.078)" fill="#1f2328">
       <path d="M0 84L112 135L224 84L220 96L132 137.5C121 144 115.007 153.012 112 164C109 153 103 143 92 137.5L4 96L0 84Z" />
@@ -41,11 +40,11 @@
       <path d="M52 12L48 0L112 29L176 0L172.5 12L132 31.5C119.834 38.4119 115.001 47.0057 112 58C109.023 46.9907 103.919 38.5163 92 31.5L52 12Z" />
     </g>
   </g>
-  <text x="36.0" y="91.5" font-size="13.5" font-weight="700" fill="#59636e">Zyphra zonos3-server · 8 requests</text>
-  <rect x="296.0" y="81.0" width="36.3" height="12" rx="6.0" fill="#c5cdd6" />
-  <text x="896.0" y="91.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">25.9× RT</text>
-  <line x1="0" y1="113" x2="896" y2="113" stroke="#d8dee4" stroke-width="1" stroke-dasharray="3,3" />
-  <g transform="translate(0,128.0)">
+  <text x="36.0" y="65.5" font-size="13.5" font-weight="700" fill="#59636e">Zyphra zonos3-server · 8 requests</text>
+  <rect x="296.0" y="55.0" width="36.3" height="12" rx="6.0" fill="#c5cdd6" />
+  <text x="896.0" y="65.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">25.9× RT</text>
+  <line x1="0" y1="87" x2="896" y2="87" stroke="#d8dee4" stroke-width="1" stroke-dasharray="3,3" />
+  <g transform="translate(0,102.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#fdf3ee" stroke="#e7c3b2" stroke-width="0.75" />
     <g stroke="#9d2f24" stroke-linecap="round" stroke-linejoin="round">
       <path d="M13 17.5 C13 14.3 10.6 13.0 8.5 12.6" fill="none" stroke-width="1.35" />
@@ -56,10 +55,10 @@
       <path d="M10.9 19.0 L10.0 19.9 L10.9 20.8 M15.1 19.0 L16.0 19.9 L15.1 20.8 M13.4 18.8 L12.6 21.0" fill="none" stroke-width="0.95" />
     </g>
   </g>
-  <text x="36.0" y="145.5" font-size="13.5" font-weight="700" fill="#59636e">sglang-omni · full</text>
-  <rect x="296.0" y="135.0" width="138.8" height="12" rx="6.0" fill="#c5cdd6" />
-  <text x="896.0" y="145.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">99.0× RT</text>
-  <g transform="translate(0,170.0)">
+  <text x="36.0" y="119.5" font-size="13.5" font-weight="700" fill="#59636e">sglang-omni · full</text>
+  <rect x="296.0" y="109.0" width="138.8" height="12" rx="6.0" fill="#c5cdd6" />
+  <text x="896.0" y="119.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">99.0× RT</text>
+  <g transform="translate(0,144.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#e9f4ef" stroke="#bddcd0" stroke-width="0.75" />
     <g transform="translate(3.8,3.7) scale(0.58)">
       <rect x="1" y="3" width="30" height="20" rx="3.6" fill="none" stroke="#1f5f4a" stroke-width="2.2" />
@@ -68,11 +67,11 @@
       <path fill="#c28c2c" stroke="#c28c2c" stroke-width="0.5" stroke-linejoin="round" d="M22 24.4h4V31l-2-1.9-2 1.9z" />
     </g>
   </g>
-  <text x="36.0" y="187.5" font-size="13.5" font-weight="700" fill="#1f2328">zonos3-audiobook · full (default)</text>
-  <rect x="296.0" y="176.0" width="189.4" height="14" rx="7.0" fill="#1f5f4a" />
-  <text x="896.0" y="187.8" text-anchor="end" font-size="14" font-weight="800" fill="#1f5f4a">135.1× RT</text>
-  <line x1="0" y1="209" x2="896" y2="209" stroke="#d8dee4" stroke-width="1" stroke-dasharray="3,3" />
-  <g transform="translate(0,224.0)">
+  <text x="36.0" y="161.5" font-size="13.5" font-weight="700" fill="#1f2328">zonos3-audiobook · full (default)</text>
+  <rect x="296.0" y="150.0" width="189.4" height="14" rx="7.0" fill="#1f5f4a" />
+  <text x="896.0" y="161.8" text-anchor="end" font-size="14" font-weight="800" fill="#1f5f4a">135.1× RT</text>
+  <line x1="0" y1="183" x2="896" y2="183" stroke="#d8dee4" stroke-width="1" stroke-dasharray="3,3" />
+  <g transform="translate(0,198.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#fdf3ee" stroke="#e7c3b2" stroke-width="0.75" />
     <g stroke="#9d2f24" stroke-linecap="round" stroke-linejoin="round">
       <path d="M13 17.5 C13 14.3 10.6 13.0 8.5 12.6" fill="none" stroke-width="1.35" />
@@ -83,10 +82,10 @@
       <path d="M10.9 19.0 L10.0 19.9 L10.9 20.8 M15.1 19.0 L16.0 19.9 L15.1 20.8 M13.4 18.8 L12.6 21.0" fill="none" stroke-width="0.95" />
     </g>
   </g>
-  <text x="36.0" y="241.5" font-size="13.5" font-weight="700" fill="#59636e">sglang-omni · keep2</text>
-  <rect x="296.0" y="231.0" width="329.2" height="12" rx="6.0" fill="#c5cdd6" />
-  <text x="896.0" y="241.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">234.8× RT</text>
-  <g transform="translate(0,266.0)">
+  <text x="36.0" y="215.5" font-size="13.5" font-weight="700" fill="#59636e">sglang-omni · keep2</text>
+  <rect x="296.0" y="205.0" width="329.2" height="12" rx="6.0" fill="#c5cdd6" />
+  <text x="896.0" y="215.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#59636e">234.8× RT</text>
+  <g transform="translate(0,240.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#e9f4ef" stroke="#bddcd0" stroke-width="0.75" />
     <g transform="translate(3.8,3.7) scale(0.58)">
       <rect x="1" y="3" width="30" height="20" rx="3.6" fill="none" stroke="#1f5f4a" stroke-width="2.2" />
@@ -95,7 +94,7 @@
       <path fill="#c28c2c" stroke="#c28c2c" stroke-width="0.5" stroke-linejoin="round" d="M22 24.4h4V31l-2-1.9-2 1.9z" />
     </g>
   </g>
-  <text x="36.0" y="283.5" font-size="13.5" font-weight="700" fill="#1f2328">zonos3-audiobook · keep2</text>
-  <rect x="296.0" y="272.0" width="510.0" height="14" rx="7.0" fill="url(#z3-bench-peak)" />
-  <text x="896.0" y="283.8" text-anchor="end" font-size="14" font-weight="800" fill="#1f5f4a">363.7× RT</text>
+  <text x="36.0" y="257.5" font-size="13.5" font-weight="700" fill="#1f2328">zonos3-audiobook · keep2</text>
+  <rect x="296.0" y="246.0" width="510.0" height="14" rx="7.0" fill="url(#z3-bench-peak)" />
+  <text x="896.0" y="257.8" text-anchor="end" font-size="14" font-weight="800" fill="#1f5f4a">363.7× RT</text>
 </svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 106" width="896" height="106" role="img" aria-label="Baseline, Zyphra zonos3-server synthesizing one passage at a time: 155 ms of L4 GPU time per second of audio, 6.4x real time. Backbone 19%, Vocoder 2%, Host-GPU copies 0.6%, GPU idle 78%. Bottleneck: GPU idle.">
+  <title>Baseline, Zyphra zonos3-server synthesizing one passage at a time: 155 ms of L4 GPU time per second of audio, 6.4x real time. Backbone 19%, Vocoder 2%, Host-GPU copies 0.6%, GPU idle 78%. Bottleneck: GPU idle.</title>
+  <defs><pattern id="idle" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#171b22" /><rect width="3.0" height="6" fill="#30363d" /></pattern></defs>
+  <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
+  <text x="0" y="21"><tspan font-size="21" font-weight="800" fill="#e6edf3">155 ms</tspan><tspan dx="8" font-size="13" font-weight="500" fill="#9198a1">of GPU time per second of audio</tspan></text>
+  <text x="896.0" y="21.0" text-anchor="end" font-size="15" font-weight="700" fill="#e6edf3">6.4× real time</text>
+  <rect x="0.0" y="32.0" width="168.5" height="44.0" rx="4" fill="#35a877" />
+  <text x="9.0" y="58.7" font-size="13" fill="#0d1117"><tspan font-weight="700">Backbone</tspan><tspan dx="7" font-weight="500">19%</tspan></text>
+  <rect x="170.5" y="32.0" width="16.8" height="44.0" rx="4" fill="#c4922a" />
+  <rect x="189.3" y="32.0" width="3.4" height="44.0" rx="4" fill="#8b949e" />
+  <rect x="194.7" y="32.0" width="696.3" height="44.0" rx="4" fill="url(#idle)" />
+  <text x="203.7" y="58.7" font-size="13" fill="#e6edf3"><tspan font-weight="700">GPU idle</tspan><tspan dx="7" font-weight="500">78%</tspan></text>
+  <rect x="192.2" y="29.5" width="701.3" height="49.0" rx="6" fill="none" stroke="#ff7b72" stroke-width="2.5" />
+  <text x="542.8" y="98.0" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ff7b72" letter-spacing="0.8">BOTTLENECK</text>
+</svg>

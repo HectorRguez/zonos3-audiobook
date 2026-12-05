@@ -1,17 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 106" width="896" height="106" role="img" aria-label="Step 1, Baseline: 5.79 ms of L4 GPU time per second of audio, 173x real time. Backbone 27%, Vocoder 22%, Host-GPU copies 32%, GPU idle 18%. Bottleneck: Host-GPU copies and GPU idle.">
-  <title>Step 1, Baseline: 5.79 ms of L4 GPU time per second of audio, 173x real time. Backbone 27%, Vocoder 22%, Host-GPU copies 32%, GPU idle 18%. Bottleneck: Host-GPU copies and GPU idle.</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 106" width="896" height="106" role="img" aria-label="With continuous batching: 5.79 ms of L4 GPU time per second of audio, 173x real time. Backbone 27%, Vocoder 22%, Host-GPU copies 32%, GPU idle 18%. Down from 155 ms. Bottleneck: Host-GPU copies and GPU idle.">
+  <title>With continuous batching: 5.79 ms of L4 GPU time per second of audio, 173x real time. Backbone 27%, Vocoder 22%, Host-GPU copies 32%, GPU idle 18%. Down from 155 ms. Bottleneck: Host-GPU copies and GPU idle.</title>
   <defs><pattern id="idle" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#171b22" /><rect width="3.0" height="6" fill="#30363d" /></pattern></defs>
   <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
   <text x="0" y="21"><tspan font-size="21" font-weight="800" fill="#e6edf3">5.79 ms</tspan><tspan dx="8" font-size="13" font-weight="500" fill="#9198a1">of GPU time per second of audio</tspan></text>
   <text x="896.0" y="21.0" text-anchor="end" font-size="15" font-weight="700" fill="#e6edf3">173× real time</text>
-  <rect x="0.0" y="32.0" width="233.9" height="44.0" rx="4" fill="#35a877" />
+  <rect x="0.0" y="32.0" width="187.6" height="44.0" rx="4" fill="#35a877" />
   <text x="9.0" y="58.7" font-size="13" fill="#0d1117"><tspan font-weight="700">Backbone</tspan><tspan dx="7" font-weight="500">27%</tspan></text>
-  <rect x="235.9" y="32.0" width="192.1" height="44.0" rx="4" fill="#c4922a" />
-  <text x="244.9" y="58.7" font-size="13" fill="#0d1117"><tspan font-weight="700">Vocoder</tspan><tspan dx="7" font-weight="500">22%</tspan></text>
-  <rect x="430.1" y="32.0" width="272.8" height="44.0" rx="4" fill="#8b949e" />
-  <text x="439.1" y="58.7" font-size="13" fill="#0d1117"><tspan font-weight="700">Host↔GPU copies</tspan><tspan dx="7" font-weight="500">32%</tspan></text>
-  <rect x="704.9" y="32.0" width="157.8" height="44.0" rx="4" fill="url(#idle)" />
-  <text x="713.9" y="58.7" font-size="13" fill="#e6edf3"><tspan font-weight="700">GPU idle</tspan><tspan dx="7" font-weight="500">18%</tspan></text>
-  <rect x="427.6" y="29.5" width="437.6" height="49.0" rx="6" fill="none" stroke="#ff7b72" stroke-width="2.5" />
-  <text x="646.4" y="98.0" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ff7b72" letter-spacing="0.8">BOTTLENECK</text>
+  <rect x="189.6" y="32.0" width="154.0" height="44.0" rx="4" fill="#c4922a" />
+  <text x="198.6" y="58.7" font-size="13" fill="#0d1117"><tspan font-weight="700">Vocoder</tspan><tspan dx="7" font-weight="500">22%</tspan></text>
+  <rect x="345.6" y="32.0" width="218.8" height="44.0" rx="4" fill="#8b949e" />
+  <text x="354.6" y="58.7" font-size="13" fill="#0d1117"><tspan font-weight="700">Host↔GPU copies</tspan><tspan dx="7" font-weight="500">32%</tspan></text>
+  <rect x="566.4" y="32.0" width="126.4" height="44.0" rx="4" fill="url(#idle)" />
+  <text x="575.4" y="58.7" font-size="13" fill="#e6edf3"><tspan font-weight="700">GPU idle</tspan><tspan dx="7" font-weight="500">18%</tspan></text>
+  <path d="M896,33.0 L700.8,33.0 Q696.8,33.0 696.8,37.0 L696.8,71.0 Q696.8,75.0 700.8,75.0 L896,75.0" fill="none" stroke="#9198a1" stroke-width="1.2" stroke-dasharray="4,4" opacity="0.7" />
+  <path d="M870.0,28.0 L879.0,28.0 L871.0,80.0 L862.0,80.0 Z" fill="#0d1117" />
+  <path d="M870.0,28.0 L862.0,80.0 M879.0,28.0 L871.0,80.0" fill="none" stroke="#9198a1" stroke-width="1.6" />
+  <text x="779.4" y="58.7" text-anchor="middle" font-size="13" font-weight="600" fill="#9198a1">was 155 ms</text>
+  <rect x="343.1" y="29.5" width="352.2" height="49.0" rx="6" fill="none" stroke="#ff7b72" stroke-width="2.5" />
+  <text x="519.2" y="98.0" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ff7b72" letter-spacing="0.8">BOTTLENECK</text>
 </svg>
