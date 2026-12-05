@@ -1,14 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 306" width="896" height="306" role="img" aria-label="Peak ZONOS3-Mini audiobook throughput on NVIDIA L4 excluding cold start: ebook2audiobook 6.3x, Zyphra server 6.7x, sglang-omni full 79.9x, zonos3-audiobook full 85.5x, sglang-omni keep2 147x, zonos3-audiobook keep2 164x">
-  <title>Peak audiobook throughput on NVIDIA L4, excluding cold start (× RT)</title>
-  <defs>
-    <linearGradient id="z3-bench-peak" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#3fb984" /><stop offset="72%" stop-color="#349e72" /><stop offset="100%" stop-color="#e3b341" />
-    </linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 328" width="896" height="328" role="img" aria-label="Warm synthesis throughput of a 16.5-hour book on an NVIDIA L4. ebook2audiobook 6.3x, Zyphra zonos3-server with 8 concurrent requests 25.9x, sglang-omni full 99.0x (71.1x with boot), zonos3-audiobook full 135.1x (132.6x with boot), sglang-omni keep2 234.8x (130.8x with boot), zonos3-audiobook keep2 363.7x (347.7x with boot).">
+  <title>NVIDIA L4 · Synthesis throughput on a 16.5 h book (× real time, warm)</title>
+  <defs><linearGradient id="z3-bench-peak" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#3fb984" /><stop offset="72%" stop-color="#349e72" /><stop offset="100%" stop-color="#e3b341" /></linearGradient><pattern id="z3-ph-muted" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#1e2229" /><rect width="2.5" height="5" fill="#484f58" /></pattern><pattern id="z3-ph-ours" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#1b4036" /><rect width="2.5" height="5" fill="#3fb984" /></pattern></defs>
   <style>text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }</style>
-  <text x="0" y="16" font-size="12.5" font-weight="600" fill="#9198a1">NVIDIA L4 · Peak throughput (EPUB → M4B, excl. cold start)</text>
-  <line x1="0" y1="113" x2="896" y2="113" stroke="#30363d" stroke-width="1" stroke-dasharray="3,3" />
-  <line x1="0" y1="209" x2="896" y2="209" stroke="#30363d" stroke-width="1" stroke-dasharray="3,3" />
+  <text x="0.0" y="16.0" font-size="12.5" font-weight="600" fill="#9198a1">NVIDIA L4 · Synthesis throughput on a 16.5 h book (× real time, warm)</text>
   <g transform="translate(0,32.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#c8baa0" stroke="#5c5446" stroke-width="0.75" />
     <g transform="translate(-1,-1) scale(0.96)">
@@ -36,9 +30,9 @@
       <rect x="20.9" y="8.6" width="2.0" height="1.5" rx="0.3" fill="#ef3c19" />
     </g>
   </g>
-  <text x="36" y="49.5" font-size="13.5" font-weight="700" fill="#9198a1">ebook2audiobook · ZONOS3-Mini</text>
-  <rect x="296.0" y="39.0" width="19.6" height="12" rx="6.0" fill="#484f58" />
-  <text x="896" y="49.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#9198a1">6.3× RT</text>
+  <text x="36.0" y="49.5" font-size="13.5" font-weight="700" fill="#9198a1">ebook2audiobook · ZONOS3-Mini</text>
+  <rect x="296.0" y="39.0" width="12.0" height="12" rx="6.0" fill="#484f58" />
+  <text x="896.0" y="49.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#9198a1">6.3× RT</text>
   <g transform="translate(0,74.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#181d24" stroke="#30363d" stroke-width="0.75" />
     <g transform="translate(4.3,6.0) scale(0.078)" fill="#e6edf3">
@@ -47,9 +41,10 @@
       <path d="M52 12L48 0L112 29L176 0L172.5 12L132 31.5C119.834 38.4119 115.001 47.0057 112 58C109.023 46.9907 103.919 38.5163 92 31.5L52 12Z" />
     </g>
   </g>
-  <text x="36" y="91.5" font-size="13.5" font-weight="700" fill="#9198a1">Zyphra/ZONOS3-Mini (server)</text>
-  <rect x="296.0" y="81.0" width="20.9" height="12" rx="6.0" fill="#484f58" />
-  <text x="896" y="91.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#9198a1">6.7× RT</text>
+  <text x="36.0" y="91.5" font-size="13.5" font-weight="700" fill="#9198a1">Zyphra zonos3-server · 8 requests</text>
+  <rect x="296.0" y="81.0" width="36.3" height="12" rx="6.0" fill="#484f58" />
+  <text x="896.0" y="91.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#9198a1">25.9× RT</text>
+  <line x1="0" y1="113" x2="896" y2="113" stroke="#30363d" stroke-width="1" stroke-dasharray="3,3" />
   <g transform="translate(0,128.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#261714" stroke="#5c3329" stroke-width="0.75" />
     <g stroke="#e57a55" stroke-linecap="round" stroke-linejoin="round">
@@ -61,9 +56,10 @@
       <path d="M10.9 19.0 L10.0 19.9 L10.9 20.8 M15.1 19.0 L16.0 19.9 L15.1 20.8 M13.4 18.8 L12.6 21.0" fill="none" stroke-width="0.95" />
     </g>
   </g>
-  <text x="36" y="145.5" font-size="13.5" font-weight="700" fill="#9198a1">sglang-omni · full</text>
-  <rect x="296.0" y="135.0" width="248.8" height="12" rx="6.0" fill="#484f58" />
-  <text x="896" y="145.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#9198a1">79.9× RT</text>
+  <text x="36.0" y="145.5" font-size="13.5" font-weight="700" fill="#9198a1">sglang-omni · full</text>
+  <rect x="296.0" y="135.0" width="138.8" height="12" rx="6.0" fill="#484f58" />
+  <rect x="394.2" y="132.0" width="3" height="18" rx="1.5" fill="#9198a1" stroke="#0d1117" stroke-width="1.5" />
+  <text x="896.0" y="145.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#9198a1">99.0× RT</text>
   <g transform="translate(0,170.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#10271e" stroke="#255743" stroke-width="0.75" />
     <g transform="translate(3.8,3.7) scale(0.58)">
@@ -73,9 +69,11 @@
       <path fill="#f2b65c" stroke="#f2b65c" stroke-width="0.5" stroke-linejoin="round" d="M22 24.4h4V31l-2-1.9-2 1.9z" />
     </g>
   </g>
-  <text x="36" y="187.5" font-size="13.5" font-weight="700" fill="#e6edf3">zonos3-audiobook · full (default)</text>
-  <rect x="296.0" y="176.0" width="266.2" height="14" rx="7.0" fill="#3fb984" />
-  <text x="896" y="187.8" text-anchor="end" font-size="14" font-weight="800" fill="#3fb984">85.5× RT</text>
+  <text x="36.0" y="187.5" font-size="13.5" font-weight="700" fill="#e6edf3">zonos3-audiobook · full (default)</text>
+  <rect x="296.0" y="176.0" width="189.4" height="14" rx="7.0" fill="#3fb984" />
+  <rect x="480.4" y="173.0" width="3" height="20" rx="1.5" fill="#e6edf3" stroke="#0d1117" stroke-width="1.5" />
+  <text x="896.0" y="187.8" text-anchor="end" font-size="14" font-weight="800" fill="#3fb984">135.1× RT</text>
+  <line x1="0" y1="209" x2="896" y2="209" stroke="#30363d" stroke-width="1" stroke-dasharray="3,3" />
   <g transform="translate(0,224.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#261714" stroke="#5c3329" stroke-width="0.75" />
     <g stroke="#e57a55" stroke-linecap="round" stroke-linejoin="round">
@@ -87,9 +85,10 @@
       <path d="M10.9 19.0 L10.0 19.9 L10.9 20.8 M15.1 19.0 L16.0 19.9 L15.1 20.8 M13.4 18.8 L12.6 21.0" fill="none" stroke-width="0.95" />
     </g>
   </g>
-  <text x="36" y="241.5" font-size="13.5" font-weight="700" fill="#9198a1">sglang-omni · keep2</text>
-  <rect x="296.0" y="231.0" width="456.1" height="12" rx="6.0" fill="#484f58" />
-  <text x="896" y="241.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#9198a1">147× RT</text>
+  <text x="36.0" y="241.5" font-size="13.5" font-weight="700" fill="#9198a1">sglang-omni · keep2</text>
+  <rect x="296.0" y="231.0" width="329.2" height="12" rx="6.0" fill="#484f58" />
+  <rect x="477.9" y="228.0" width="3" height="18" rx="1.5" fill="#9198a1" stroke="#0d1117" stroke-width="1.5" />
+  <text x="896.0" y="241.8" text-anchor="end" font-size="13.5" font-weight="700" fill="#9198a1">234.8× RT</text>
   <g transform="translate(0,266.0)">
     <rect x="0" y="0" width="26" height="26" rx="6" fill="#10271e" stroke="#255743" stroke-width="0.75" />
     <g transform="translate(3.8,3.7) scale(0.58)">
@@ -99,7 +98,9 @@
       <path fill="#f2b65c" stroke="#f2b65c" stroke-width="0.5" stroke-linejoin="round" d="M22 24.4h4V31l-2-1.9-2 1.9z" />
     </g>
   </g>
-  <text x="36" y="283.5" font-size="13.5" font-weight="700" fill="#e6edf3">zonos3-audiobook · keep2</text>
+  <text x="36.0" y="283.5" font-size="13.5" font-weight="700" fill="#e6edf3">zonos3-audiobook · keep2</text>
   <rect x="296.0" y="272.0" width="510.0" height="14" rx="7.0" fill="url(#z3-bench-peak)" />
-  <text x="896" y="283.8" text-anchor="end" font-size="14" font-weight="800" fill="#3fb984">164× RT</text>
+  <rect x="782.1" y="269.0" width="3" height="20" rx="1.5" fill="#e6edf3" stroke="#0d1117" stroke-width="1.5" />
+  <text x="896.0" y="283.8" text-anchor="end" font-size="14" font-weight="800" fill="#3fb984">363.7× RT</text>
+  <text x="0.0" y="318.0" font-size="11.5" font-weight="500" fill="#9198a1">Tick = throughput including cold boot. 3.72 vCPU, F16 weights, same book and voice. ebook2audiobook: EPUB→M4B, not re-measured.</text>
 </svg>

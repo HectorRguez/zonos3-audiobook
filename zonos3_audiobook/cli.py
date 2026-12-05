@@ -59,12 +59,8 @@ def build_parser() -> argparse.ArgumentParser:
         help='Path to a custom ZONOS3-Mini .codes.npy speaker reference file (overrides --voice).',
     )
     parser.add_argument(
-        '--voice-embedding',
-        help='Path to a custom ZONOS3-Mini .embedding.npy speaker embedding file (overrides --voice).',
-    )
-    parser.add_argument(
         '--language',
-        help='Language code for custom voices (e.g. es, en_us, en_gb). Required with --voice-codes or --voice-embedding.',
+        help='Language code for custom voices (e.g. es, en_us, en_gb). Required with --voice-codes.',
     )
     parser.add_argument(
         '--chapters',
@@ -72,25 +68,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument('--skip-brackets', action='store_true', help='Strip parenthetical/bracketed notes from prose.')
     parser.add_argument('--work-dir', help='Directory for resumable intermediate chunks/checkpoints.')
-    parser.add_argument('--batch', type=int, default=None, help='Continuous CUDA batch size (default: 128).')
-    parser.add_argument('--zac-threads', type=int, default=None, help='Persistent ZAC CUDA decoder lanes (default: 4).')
+    parser.add_argument('--batch', type=int, default=None, help='Continuous CUDA batch size (default: 256).')
+    parser.add_argument('--zac-threads', type=int, default=None, help='Persistent ZAC CUDA decoder lanes (default: 2).')
     parser.add_argument('--max-frames', type=int, default=None, help='Max acoustic frames per passage (default: 1000).')
-    parser.add_argument(
-        '--speaker-mode',
-        choices=['reference', 'embedding'],
-        default=None,
-        help='Built-in voice conditioning mode: reference (.codes.npy) or embedding (.embedding.npy).',
-    )
-    parser.add_argument('--model', default=None, help='Path to backbone GGUF (default: auto-detect backbone-f16.gguf).')
+    parser.add_argument('--model', default=None, help='Path to backbone GGUF (default: /models/gguf/backbone-f16.gguf).')
     parser.add_argument('--zac', default=None, help='Path to ZAC decoder GGUF (default: auto-detect zac.gguf / zac-keep2.gguf).')
     parser.add_argument('--voices-dir', default=None, help='Directory containing voice .npy files.')
     parser.add_argument('--batch-bin', default=None, help='Path to the zonos3-batch binary.')
-    parser.add_argument('--cpu', action='store_true', help='Run zonos3-batch on CPU instead of CUDA GPU.')
-    parser.add_argument(
-        '--no-pipelined-encode',
-        action='store_true',
-        help='Disable overlapped AAC encoding during synthesis.',
-    )
     parser.add_argument('--list-voices', action='store_true', help='List built-in voices and exit.')
     parser.add_argument('--json', action='store_true', help='Print final synthesis summary as JSON.')
     parser.add_argument('-q', '--quiet', action='store_true', help='Suppress progress output.')
@@ -121,17 +105,14 @@ def main(argv: list[str] | None = None) -> int:
 
     output_path = Path(args.output).expanduser().resolve() if args.output else epub_path.with_suffix('.m4b')
 
-    if args.voice_codes or args.voice_embedding:
+    if args.voice_codes:
         if not args.language:
-            parser.error('--language is required when using --voice-codes or --voice-embedding.')
+            parser.error('--language is required when using --voice-codes.')
         voice: str | dict = {
             'id': 'custom',
             'language': args.language,
+            'voice_codes': str(Path(args.voice_codes).expanduser().resolve()),
         }
-        if args.voice_codes:
-            voice['voice_codes'] = str(Path(args.voice_codes).expanduser().resolve())
-        if args.voice_embedding:
-            voice['voice_embedding'] = str(Path(args.voice_embedding).expanduser().resolve())
     else:
         voice = resolve_voice(args.voice)
 
@@ -144,8 +125,6 @@ def main(argv: list[str] | None = None) -> int:
         batch_size=args.batch,
         zac_threads=args.zac_threads,
         max_frames=args.max_frames,
-        speaker_mode=args.speaker_mode,
-        use_cpu=True if args.cpu else None,
     )
 
     def on_progress(prog: dict):
@@ -170,7 +149,6 @@ def main(argv: list[str] | None = None) -> int:
             selected_chapters=selected_chapters,
             skip_brackets=args.skip_brackets,
             on_progress=on_progress,
-            pipelined_encode=False if args.no_pipelined_encode else None,
         )
 
     if args.work_dir:

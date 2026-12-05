@@ -574,11 +574,6 @@ def html_blocks_and_heading(data):
     return parser.blocks(), parser.heading
 
 
-def html_paragraphs_and_heading(data):
-    blocks, heading = html_blocks_and_heading(data)
-    return [text for text, _ in blocks], heading
-
-
 def archive_path(base, href):
     url = urlsplit(href)
     path = unquote(url.path)
